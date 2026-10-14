@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#e7eaeb"><title>Spatial · Learning canvas</title><link rel="icon" href="/assets/Spatial.png"><link rel="stylesheet" href="/src/style.css"></head>
+<body>
+  <main id="viewport" tabindex="0" aria-label="Infinite canvas. Drag objects. Space and drag to pan. Pinch or Control scroll to zoom."><div id="world"></div><div id="marquee" hidden></div></main>
+  <header class="topbar">
+    <button id="back" class="round glass" title="Back to spaces" aria-label="Back to spaces"></button>
+    <nav class="pill glass" aria-label="Panels"><button data-panel="spaces" title="Spaces" aria-label="Spaces"></button><button data-panel="search" title="Search /" aria-label="Search"></button><button data-panel="layers" title="Layers" aria-label="Layers"></button></nav>
+    <button id="breadcrumb" class="crumb" title="Rename space">My space</button>
+  </header>
+  <div id="save-state" role="status">Saved on this device</div>
+  <aside id="panel" class="glass" hidden></aside>
+  <div class="bottom-left"><button id="settings" class="round glass" title="Settings & files" aria-label="Settings and files"></button><span id="hint">Start a note or drop something in</span></div>
+  <nav id="tools" class="toolbar" aria-label="Canvas tools">
+    <button data-tool="select" title="Select (V)" aria-label="Select" class="active"></button>
+    <button data-tool="hand" title="Pan (H)" aria-label="Pan"></button><i></i>
+    <button data-add="sticky" title="Sticky note (S)" aria-label="Add sticky note"></button>
+    <button data-add="note" title="Document (N)" aria-label="Add document"></button>
+    <button id="import-media" title="Add images, videos or text" aria-label="Import media"></button>
+    <button data-add="webclip" title="Web link (L)" aria-label="Add web link"></button>
+    <button data-add="folder" title="Folder (F)" aria-label="Add folder"></button>
+  </nav>
+  <div class="bottom-right"><div class="pill glass"><button id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button><button id="zoom-level" title="Fit all (0)" aria-label="Fit all">100%</button><button id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button></div><button id="add" class="round glass" title="Add to canvas" aria-label="Add to canvas">+</button></div>
+  <div id="selection-tools" class="glass" hidden></div>
+  <div id="menu" class="glass popup" hidden></div>
+  <dialog id="editor"><form method="dialog" class="editor-shell"><header><span id="editor-kind">Note</span><button value="cancel" aria-label="Close editor" title="Close">×</button></header><input id="edit-title" aria-label="Title" placeholder="Untitled"><textarea id="edit-text" aria-label="Note text" placeholder="Start writing…" spellcheck="true"></textarea><footer><span>Plain text / Markdown · ⌘ Enter to save</span><button id="save-editor" type="button">Done</button></footer></form></dialog>
+  <dialog id="help"><form method="dialog"><header><h2>A little room for your thoughts.</h2><button aria-label="Close help">×</button></header><p>Collect notes, images, videos and links on an open canvas.</p><dl><dt>Move around</dt><dd>Space + drag, hand tool, or two-finger scroll</dd><dt>Zoom</dt><dd>Pinch / Ctrl + scroll · + / − · 0 to fit</dd><dt>Select several</dt><dd>Drag on the background · Shift + click</dd><dt>Edit / open</dt><dd>Double-click an object · Enter</dd><dt>Stack / unstack</dt><dd>⌘ S · ⌘ Shift S</dd><dt>Grid / folder</dt><dd>⌘ G · ⌘ D</dd><dt>Duplicate / delete</dt><dd>Selection toolbar · Backspace</dd><dt>Undo / redo</dt><dd>⌘ Z · ⌘ Shift Z</dd><dt>Add a note</dt><dd>S for a sticky · N for a document</dd></dl><p class="fine">Local learning reconstruction of Spatial. Your work is saved in this browser. Export a backup from Settings.</p><button class="primary">Got it</button></form></dialog>
+  <input id="media-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,.md,.txt" multiple hidden>
+  <input id="document-input" type="file" accept="application/json,.json" hidden>
+  <div id="toast" role="status" hidden></div>
+  <script type="module" src="/src/app.js"></script>
+</body></html>
