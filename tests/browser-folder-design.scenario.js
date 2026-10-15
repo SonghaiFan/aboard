@@ -1,0 +1,40 @@
+export default async function verify(existingPage){
+ const results=[],check=(ok,label)=>{if(!ok)throw Error(label);results.push(label);};
+ const c=await existingPage.context().browser().newContext({viewport:{width:1440,height:960}});
+ const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+ try{
+  await p.goto('http://127.0.0.1:4173/');const folder=p.locator('.item.folder').first();await folder.waitFor();
+  const settle=()=>p.waitForFunction(()=>document.getAnimations().every(a=>a.playState!=='running'));
+  const sample=()=>p.evaluate(()=>{const f=document.querySelector('.item.folder'),lid=f.querySelector('.folder-lid').getBoundingClientRect();return [...document.querySelectorAll('.folder-pocket')].map(n=>{const r=n.getBoundingClientRect(),m=new DOMMatrix(getComputedStyle(n).transform);return {id:n.dataset.id,angle:Math.atan2(m.b,m.a)*180/Math.PI,above:lid.top-r.top,covered:document.elementFromPoint(r.x+r.width/2,Math.min(lid.bottom-5,r.y+r.height/2))?.closest('.item')===f};});});
+  await settle();const first=await sample();
+  await folder.click({modifiers:['Shift']});check(await folder.evaluate(n=>getComputedStyle(n,'::before').display==='none'),'Selected folder has no blue selection frame');
+  check(first.length===3&&first.every(n=>n.above>2&&n.above<30),'Actual closed-folder cards reveal only their upper edges');
+  check(first.every(n=>n.covered&&Math.abs(n.angle)<=3.5),'Front shell covers the real cards, with restrained tilt');
+  await p.screenshot({path:'output/playwright/folder-real-peeks.png'});
+  const parentBefore=await folder.boundingBox(),childBefore=await p.locator('.folder-pocket').first().boundingBox();
+  await p.mouse.move(parentBefore.x+40,parentBefore.y+parentBefore.height-35);await p.mouse.down();await p.mouse.move(parentBefore.x+5,parentBefore.y+parentBefore.height-15,{steps:5});await p.waitForTimeout(60);
+  const parentDuring=await folder.boundingBox(),childDuring=await p.locator('.folder-pocket').first().boundingBox();
+  check(Math.hypot((childDuring.x-parentDuring.x)-(childBefore.x-parentBefore.x),(childDuring.y-parentDuring.y)-(childBefore.y-parentBefore.y))<1,'Exposed cards follow the folder continuously while dragging');
+  await p.mouse.up();await settle();
+  const retained=await p.locator('.folder-pocket').evaluateAll(ns=>{window.retainedFolderCards=new Map(ns.map(n=>[n.dataset.id,n]));return ns.map(n=>n.dataset.id);});
+  await folder.dispatchEvent('dblclick');await settle();await p.keyboard.press('Escape');await settle();
+  const second=await sample();check(second.some(n=>Math.abs(n.angle-first.find(a=>a.id===n.id).angle)>.05),'A close cycle generates a new set of small tilts');
+  check(await p.evaluate(ids=>ids.every(id=>document.querySelector('[data-id="'+id+'"]')===window.retainedFolderCards.get(id)),retained),'Opening and closing keep the same card nodes');
+  const sourceId=await p.locator('.item.sticky:not(.folder-pocket)').first().getAttribute('data-id'),source=p.locator('[data-id="'+sourceId+'"]'),from=await source.boundingBox(),to=await folder.boundingBox();
+  await p.mouse.move(from.x+35,from.y+20);await p.mouse.down();
+  const target={x:to.x+to.width/2,y:to.y-12};await p.mouse.move(target.x,target.y,{steps:15});await p.waitForTimeout(180);await p.mouse.move(target.x+1,target.y);await p.waitForTimeout(240);
+  check(await folder.evaluate(n=>n.classList.contains('folder-drop-target')),'The region above the opening accepts a card');
+  check(await source.evaluate(n=>new DOMMatrix(getComputedStyle(n.querySelector('.surface')).transform).a<.9),'Hovering shrinks the dragged card before release');
+  check(await source.evaluate(n=>{const s=getComputedStyle(n.querySelector('.surface'));return s.outlineColor==='rgb(255, 255, 255)'&&s.outlineWidth==='2px'&&getComputedStyle(n,'::before').content==='none';}),'White selection outline belongs to the shrinking card surface');
+  await p.screenshot({path:'output/playwright/folder-hover-fit.png'});
+  await p.mouse.up();check(await source.getAttribute('data-filing-phase')==='gather','Release starts the slide-in sequence');
+  await p.waitForFunction(()=>document.querySelector('[data-filing-phase=sink]'));check(true,'Sink phase starts behind the shell');const sinkTarget=await source.evaluate(n=>n.style.transform);
+  await settle();await p.waitForFunction(()=>!document.querySelector('[data-filing-phase]'));
+  check(await folder.locator('.folder-count').innerText()==='4 items','The item is archived and count updates');
+  check(await source.evaluate((n,target)=>n.style.transform===target,sinkTarget),'Slide-in ends at the pocket pose without a final snap');
+  check(await source.evaluate(n=>n.classList.contains('folder-pocket')),'Archived item becomes a retained upper-edge preview');
+  await p.keyboard.press('ControlOrMeta+z');await settle();
+  check(await folder.locator('.folder-count').innerText()==='3 items','One undo restores the membership before filing');
+  check(errors.length===0,'Folder interactions produce no runtime errors');
+ }catch(e){e.message+='; completed='+JSON.stringify(results)+'; errors='+JSON.stringify(errors)+'; state='+JSON.stringify(await p.evaluate(()=>({phases:[...document.querySelectorAll('[data-filing-phase]')].map(n=>[n.dataset.id,n.dataset.filingPhase]),animations:document.getAnimations().map(a=>({state:a.playState,target:a.effect?.target?.className,time:a.currentTime,duration:a.effect?.getTiming().duration}))}))); throw e;}finally{await c.close();}return results;
+}

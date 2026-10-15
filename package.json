@@ -1,0 +1,25 @@
+{
+  "name": "spatial-learning-canvas",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "test": "node --test tests/*.test.js",
+    "build": "node scripts/build-editor.mjs"
+  },
+  "dependencies": {
+    "@lexical/list": "^0.48.0",
+    "@lexical/rich-text": "^0.48.0",
+    "@lexical/selection": "^0.48.0",
+    "@mdxeditor/editor": "^4.3.3",
+    "@mdxeditor/gurx": "^1.2.4",
+    "lexical": "^0.48.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

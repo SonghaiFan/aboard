@@ -1,0 +1,26 @@
+# Dependencies and generated bundles
+node_modules/
+dist/
+
+# Local browser sessions, captures and raw reverse-engineering output
+.playwright-cli/
+output/
+research/evidence/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+
+# OS, editor and runtime files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
+*.pid
+__pycache__/
+*.py[cod]

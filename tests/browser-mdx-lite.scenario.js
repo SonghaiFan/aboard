@@ -1,0 +1,40 @@
+export default async function verify(existingPage){
+ const results=[],check=(ok,label)=>{if(!ok)throw Error(label);results.push(label);};
+ const c=await existingPage.context().browser().newContext({viewport:{width:1440,height:960}});
+ try{
+  const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+  await p.goto('http://127.0.0.1:4173/');await p.locator('.item.note').first().waitFor();await p.waitForTimeout(300);
+  const markdown='# Library heading\n\n**bold and *nested italic*** plus ~~strike~~ and `code`.\n\n- A bullet\n  - Nested bullet\n\n1. First\n2. Second\n\n- [ ] A task\n\n> A quote\n\n[Safe link](https://example.com) [Unsafe](javascript:alert(1))\n\n```js\nconst answer = 42;\n```\n\n<script>window.injected = true</script>';
+  await p.evaluate(markdown=>new Promise(resolve=>{const req=indexedDB.open('spatial-learning',1);req.onsuccess=()=>{const db=req.result,tx=db.transaction('documents','readwrite'),store=tx.objectStore('documents'),get=store.get('current');get.onsuccess=()=>{const d=get.result;d.items.find(i=>i.type==='note').text=markdown;d.items.find(i=>i.type==='sticky').text='## Sticky heading\n\n**Bold** text\n\n- [ ] Sticky task';store.put(d,'current');};tx.oncomplete=()=>{db.close();resolve();};};}),markdown);
+  await p.reload();const card=p.locator('.item.note').first();await card.waitFor();
+  check(await card.locator('[data-lexical-editor]').count()===1,'Document uses one MDXEditor/Lexical surface');
+  check(await card.locator('h1').innerText()==='Library heading'&&await card.locator('ul ul').count()===1&&await card.locator('ol>li').count()===2,'MDXEditor renders headings and nested/numbered lists');
+  check(await card.evaluate(n=>{const root=n._document.body,h=root.querySelector('h1').getBoundingClientRect(),l=root.querySelector('ul').getBoundingClientRect(),li=root.querySelector('ul>li').getBoundingClientRect();return Math.abs(h.x-l.x)<1&&Math.abs(h.x-li.x)<1;}),'List markers align with the heading and paragraph edge');
+  check(await card.locator('blockquote').innerText()==='A quote'&&await card.locator('.lite-code').inputValue()==='const answer = 42;','Quote and lightweight code block render');
+  check(await card.evaluate(n=>n._document.editor.value())===markdown,'Unedited Markdown is retained without normalizing stored files');
+  check(await card.locator('script').count()===0&&await p.evaluate(()=>!window.injected),'HTML-like source remains inert');
+  check(await card.locator('a').last().getAttribute('href')==='about:blank','Unsafe link protocol is neutralized');
+  await card.evaluate(n=>{window.sharedMdx=n._document.body;});await card.dispatchEvent('dblclick');
+  await p.waitForFunction(()=>document.querySelector('#editor').style.getPropertyValue('--document-reveal')==='1');
+  check(await p.locator('#rich-editor').evaluate(n=>n===window.sharedMdx&&n.isContentEditable),'Fullscreen edits the same mounted Lexical node');
+  check(await p.locator('#editor footer').isHidden()&&await p.locator('#editor-kind').isHidden(),'Clean page has no footer or Document label');
+  await p.locator('#rich-editor h1').click();await p.keyboard.press('End');await p.keyboard.type(' edited');
+  await p.waitForFunction(()=>document.querySelector('#rich-editor')._mdxEditor.value().includes('Library heading edited'));
+  check((await p.locator('#rich-editor').evaluate(n=>n._mdxEditor.value())).includes('# Library heading edited'),'Real typing exports Markdown through MDXEditor');
+  await p.locator('#rich-editor').evaluate(n=>{const text=document.createTreeWalker(n.querySelector('h1'),NodeFilter.SHOW_TEXT).nextNode(),r=document.createRange();r.selectNodeContents(text);getSelection().removeAllRanges();getSelection().addRange(r);});
+  await p.getByRole('button',{name:'Underline',exact:true}).click();
+  check(await p.locator('#rich-editor').evaluate(n=>n._mdxEditor.formatState('underline')),'Existing minimal toolbar formats through Lexical');
+  await p.keyboard.press('Escape');await p.waitForFunction(()=>!document.querySelector('#editor').open);
+  check(await card.evaluate(n=>n._document.body===window.sharedMdx&&!n._document.body.isContentEditable),'Closing returns the same read-only surface');
+  const sticky=p.locator('.item.sticky').first();await sticky.dispatchEvent('dblclick');
+  const body=sticky.getByRole('textbox',{name:'Sticky text'});await body.waitFor();
+  await body.locator('h2').click();await p.keyboard.press('End');await p.keyboard.type(' edited');
+  check(await p.locator('#editor').evaluate(n=>!n.open),'Sticky MDXEditor remains inline');
+  await sticky.locator('li[role=checkbox]').click({position:{x:3,y:8}});
+  check(await sticky.locator('li[role=checkbox]').evaluate(n=>{const s=getComputedStyle(n),b=getComputedStyle(n,'::before'),a=getComputedStyle(n,'::after'),center=parseFloat(b.top)+parseFloat(b.height)/2;return Math.abs(center-parseFloat(s.lineHeight)/2)<.1&&Math.abs(center-parseFloat(a.top)-parseFloat(a.height)/2)<.1;}),'Checkbox and tick center on the first text line');
+  await p.mouse.click(20,200);await p.waitForTimeout(1200);await p.reload();await card.waitFor();
+  check((await card.locator('h1').innerText()).includes('edited'),'Document Markdown auto-saves after reload');
+  check((await sticky.locator('h2').last().innerText()).includes('edited')&&await sticky.locator('li[role=checkbox]').getAttribute('aria-checked')==='true','Sticky text and checkbox auto-save after reload');
+  check(errors.length===0,'No browser runtime errors');
+ }finally{await c.close();}return results;
+}
