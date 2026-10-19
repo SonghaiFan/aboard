@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { stackClipRight } from "../core/containers.js";
 import { createPositionMotion, type PositionMotion } from "../motion/position.js";
 import { stackLayouts } from "./layouts.js";
 import { MotionSlot, useMotionSlots } from "./slots.js";
@@ -42,9 +43,9 @@ export function CardStack({ cards, open, defaultOpen = false, onOpenChange, labe
   return <div className={`fboard-standalone fboard-stack ${className}`} style={style} data-open={isOpen || undefined}
     onKeyDown={event => { if (isOpen && event.key === "Escape") { event.preventDefault(); setOpen(false); } }}>
     <div ref={box} className="fboard-stack-box" role="group" aria-label={label}>
-      {cards.map((card, index) => <MotionSlot key={card.id} id={card.id} register={register} width={card.width} height={card.height} zIndex={index + 1} inert={!isOpen}>{card.content}</MotionSlot>)}
+      {cards.map((card, index) => <MotionSlot key={card.id} id={card.id} register={register} width={card.width} height={card.height} zIndex={index + 1} inert={!isOpen}>{card.content}
+        {cards.length > 1 && index === cards.length - 1 && <button type="button" className="fboard-stack-badge" style={{ right: stackClipRight(card, cards) }} aria-expanded={isOpen} aria-label={`${isOpen ? "Close" : "Open"} stack of ${cards.length} cards`} onClick={() => setOpen(!isOpen)}><span className="fboard-clip-count">{cards.length}</span></button>}</MotionSlot>)}
       {!isOpen && cards.length > 0 && <div className="fboard-stack-hit" role="button" tabIndex={0} aria-expanded={false} aria-label={`Open ${label} of ${cards.length} cards`} onClick={() => setOpen(true)} onKeyDown={hit} />}
-      {cards.length > 1 && <button type="button" className="fboard-stack-badge" aria-expanded={isOpen} aria-label={`${isOpen ? "Close" : "Open"} stack of ${cards.length} cards`} onClick={() => setOpen(!isOpen)}><span className="fboard-clip-count">{cards.length}</span></button>}
     </div>
   </div>;
 }

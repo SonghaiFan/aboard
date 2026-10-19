@@ -406,3 +406,9 @@ test("standalone folder: pocketed cards sit in the shell; the fan opens above it
   }
   const empty = folderLayouts([], shell); assert.deepEqual(empty.open.size, empty.closed.size);
 });
+import { stackClipRight } from "../packages/board/src/core";
+test("stack paperclip sits inside the span shared by every sheet", () => {
+  assert.equal(stackClipRight({ width: 210 }, [{ width: 210 }, { width: 210 }]), 53);
+  assert.equal(stackClipRight({ width: 300 }, [{ width: 300 }, { width: 160 }]), 110);
+  assert.equal(stackClipRight({ width: 60 }, [{ width: 60 }]), 22);
+});

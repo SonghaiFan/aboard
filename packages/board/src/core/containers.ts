@@ -113,3 +113,11 @@ export function folderDropContains(point: Point, frame: Bounds): boolean {
     point.x > frame.x + 12 && point.x < frame.x + frame.width - 12 && point.y >= frame.y - Math.max(30, frame.height * .22) && point.y < frame.y + frame.height * .45;
 }
 export const pullShouldDetach = (elapsed: number, dx: number, dy: number, zoom: number) => elapsed > 800 || Math.hypot(dx, dy) > 500 / zoom;
+/**
+ * Paperclip inset from the top card's right edge: inside the span every centred sheet shares,
+ * a quarter of the way in, where the pile's small rotations move the top edges least.
+ */
+export function stackClipRight(top: { width: number }, members: readonly { width: number }[]) {
+  const shared = Math.min(top.width, ...members.map(member => member.width));
+  return Math.round((top.width - shared) / 2 + Math.max(22, shared * .25));
+}
