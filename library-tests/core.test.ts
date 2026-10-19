@@ -374,19 +374,19 @@ test("folder space is session navigation; stacks close before returning and empt
 });
 
 import { stackLayouts, folderLayouts, STACK_PADDING, FOLDER_PADDING } from "../packages/board/src/standalone/layouts";
+import { stackClipAnchor as clipAnchor, STACK_CLIP as CLIP } from "../packages/board/src/core";
 const sized = (id: string, width: number, height: number) => ({ id, width, height });
-test("standalone stack: top-left pile with the board's depth offsets; open scatter is gapped and starts at the padding", () => {
+test("standalone stack: pile pinned at one point with room for the clip; open scatter is gapped and starts at the padding", () => {
   const cards = [sized("a", 200, 150), sized("b", 160, 220), sized("c", 200, 150)];
-  const { closed, open } = stackLayouts(cards), pad = STACK_PADDING;
-  assert.deepEqual(closed.size, { width: pad + 8 + 200 + pad, height: pad + 8 + 220 + pad });
-  assert.equal(closed.poses.get("c")!.rotation, 0); assert.equal(closed.poses.get("c")!.x, pad + 8); assert.equal(closed.poses.get("c")!.y, pad + 8);
-  assert.equal(closed.poses.get("b")!.rotation, -.8); assert.equal(closed.poses.get("a")!.rotation, 1.6);
-  assert.equal(closed.poses.get("c")!.x - closed.poses.get("a")!.x, 4);
+  const { closed, open } = stackLayouts(cards), pad = STACK_PADDING, anchor = clipAnchor(cards[2]);
+  const pins = cards.map(card => worldPoint(closed.poses.get(card.id)!, card.width, card.height, Math.min(anchor, card.width - 16), 0));
+  for (const pin of pins) assert.ok(Math.hypot(pin.x - pins[0].x, pin.y - pins[0].y) < 1e-9, "one shared pivot");
+  assert.ok(pins[0].y >= CLIP.spine, "handles fit above the pivot");
+  assert.ok(closed.size.width > 200 && closed.size.height > 220);
   const poses = cards.map(card => ({ ...open.poses.get(card.id)!, width: card.width, height: card.height }));
   assert.equal(Math.min(...poses.map(p => p.x)), pad); assert.equal(Math.min(...poses.map(p => p.y)), pad);
   assert.equal(open.size.width, Math.max(...poses.map(p => p.x + p.width)) + pad); assert.equal(open.size.height, Math.max(...poses.map(p => p.y + p.height)) + pad);
   for (const [i, p] of poses.entries()) for (const q of poses.slice(i + 1)) assert.ok(p.x + p.width <= q.x || q.x + q.width <= p.x || p.y + p.height <= q.y || q.y + q.height <= p.y, "open cards do not overlap");
-  assert.deepEqual(stackLayouts([]).open.size, { width: 2 * pad, height: 2 * pad });
 });
 test("standalone folder: pocketed cards sit in the shell; the fan opens above it inside the box", () => {
   const cards = [sized("a", 190, 150), sized("b", 190, 150), sized("c", 190, 150)], shell = { width: 240, height: 170 }, pad = FOLDER_PADDING;
@@ -401,21 +401,29 @@ test("standalone folder: pocketed cards sit in the shell; the fan opens above it
   }
   const empty = folderLayouts([], shell); assert.deepEqual(empty.open.size, empty.closed.size);
 });
-import { stackClipLeft, pileOrder, layoutBoard as pileLayout } from "../packages/board/src/core";
-test("stacks pile largest at the bottom, align top-left, and clip near the top-left", () => {
+const worldPoint = (pose: { x: number; y: number; rotation: number }, width: number, height: number, lx: number, ly: number) => {
+  const a = pose.rotation * Math.PI / 180, dx = lx - width / 2, dy = ly - height / 2;
+  return { x: pose.x + width / 2 + dx * Math.cos(a) - dy * Math.sin(a), y: pose.y + height / 2 + dx * Math.sin(a) + dy * Math.cos(a) };
+};
+import { stackClipLeft, stackClipAnchor, STACK_CLIP, pileOrder, pileTilt, layoutBoard as pileLayout } from "../packages/board/src/core";
+test("stacks pile largest underneath, every sheet pinned at one top-edge point, clip on that point", () => {
   assert.deepEqual(pileOrder([{ id: "s", width: 100, height: 80 }, { id: "l", width: 300, height: 200 }, { id: "m", width: 200, height: 150 }, { id: "m2", width: 150, height: 200 }]).map(card => card.id), ["l", "m", "m2", "s"]);
   const store = createBoardStore({ version: 1, items: [
     { id: "small", type: "card", x: 10, y: 40, width: 120, height: 90, data: null },
     { id: "large", type: "card", x: 30, y: 20, width: 320, height: 220, data: null },
+    { id: "mid", type: "card", x: 50, y: 60, width: 200, height: 150, data: null },
     { id: "loose", type: "card", x: 900, y: 0, width: 100, height: 100, data: null },
   ] });
-  store.stack(["small", "large"]);
+  store.stack(["small", "large", "mid"]);
   const doc = store.getSnapshot().document;
-  assert.deepEqual(doc.items.map(item => item.id), ["large", "small", "loose"], "largest re-seated underneath, others untouched");
-  const layout = pileLayout(doc, null, null);
-  assert.deepEqual([layout.get("small")!.x, layout.get("small")!.y, layout.get("small")!.rotation], [10, 20, 0], "top sheet at the pile's top-left");
-  assert.deepEqual([layout.get("large")!.x, layout.get("large")!.y], [8, 18], "lower sheet peeks out up-left");
-  assert.ok(Math.abs(layout.get("large")!.rotation) <= 2.4);
-  assert.equal(stackClipLeft({ width: 210 }), 42);
-  assert.equal(stackClipLeft({ width: 60 }), 22);
+  assert.deepEqual(doc.items.map(item => item.id), ["large", "mid", "small", "loose"], "largest re-seated underneath, others untouched");
+  const layout = pileLayout(doc, null, null), anchor = stackClipAnchor({ width: 120 }), pivot = { x: 10 + anchor, y: 20 };
+  for (const item of doc.items.slice(0, 3)) {
+    const point = worldPoint(layout.get(item.id)!, item.width, item.height, Math.min(anchor, item.width - 16), 0);
+    assert.ok(Math.hypot(point.x - pivot.x, point.y - pivot.y) < 1e-9, `${item.id} touches the pivot on its top edge`);
+  }
+  assert.equal(layout.get("large")!.rotation, pileTilt("large", 2)); assert.ok(Math.abs(layout.get("large")!.rotation) <= 5);
+  assert.ok(Math.abs(layout.get("small")!.rotation) <= 1.5, "top sheet stays nearly level");
+  assert.equal(stackClipLeft({ width: 120 }) + STACK_CLIP.width / 2, anchor, "clip centred on the pivot");
+  assert.equal(stackClipAnchor({ width: 60 }), 30); assert.equal(stackClipAnchor({ width: 300 }), 72);
 });

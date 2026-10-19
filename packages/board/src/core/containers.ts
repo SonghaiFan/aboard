@@ -74,14 +74,11 @@ export function layoutBoard(doc: BoardDocument, openFolderId: string | null, ope
   const layout = new Map(doc.items.map(item => [item.id, poseOf(item)]));
   const groups = new Map<string, BoardItem[]>();
   for (const item of doc.items) if (item.stackId) groups.set(item.stackId, [...(groups.get(item.stackId) ?? []), item]);
-  // Closed stacks retain originals in data; the pile is only a presentation. Sheets align at the
-  // top-left; lower (larger) sheets peek out up-left by a few px with a slight alternating tilt.
+  // Closed stacks retain originals in data; the pile is only a presentation. Every sheet has a point
+  // on its top edge pinned to one pivot, and tilts around it: that shared point is where the clip grips.
   for (const items of groups.values()) {
-    const bounds = boundsOf(items)!;
-    items.forEach((item, index) => {
-      const depth = items.length - 1 - index, step = Math.min(depth, 4) * 2;
-      layout.set(item.id, { x: bounds.x - step, y: bounds.y - step, rotation: depthTilt(depth), scale: 1 });
-    });
+    const bounds = boundsOf(items)!, top = items.at(-1)!;
+    for (const [id, pose] of pilePoses(items, { x: bounds.x + stackClipAnchor(top), y: bounds.y })) layout.set(id, pose);
   }
   for (const folder of doc.items.filter(isFolder)) {
     const children = doc.items.filter(item => item.folderId === folder.id);
@@ -115,7 +112,32 @@ export const pullShouldDetach = (elapsed: number, dx: number, dy: number, zoom: 
 /** Largest first (painted underneath), smallest last (on top); stable for equal areas. */
 export const pileOrder = <T extends { width: number; height: number }>(items: readonly T[]) =>
   items.map((item, index) => ({ item, index })).sort((a, b) => b.item.width * b.item.height - a.item.width * a.item.height || a.index - b.index).map(entry => entry.item);
-/** Gentle alternating tilt for sheets under the top one, so a top-left aligned pile stays aligned. */
-export const depthTilt = (depth: number) => depth ? (depth % 2 ? -1 : 1) * Math.min(depth * .8, 2.4) : 0;
-/** Paperclip inset from the top card's left edge. Piles align at the top-left, so every sheet is under it. */
-export const stackClipLeft = (top: { width: number }) => Math.round(Math.max(22, top.width * .2));
+/** Binder clip artwork size (px) and where its spine sits, measured from the clip's top. */
+export const STACK_CLIP = Object.freeze({ width: 30, height: 34, spine: 18 });
+/** Where the clip grips, measured along the top card's top edge from its left corner. */
+export const stackClipAnchor = (top: { width: number }) => Math.round(Math.max(30, Math.min(top.width - 24, top.width * .24)));
+/** Left offset of the clip inside the top card, so its centre sits on the anchor. */
+export const stackClipLeft = (top: { width: number }) => stackClipAnchor(top) - STACK_CLIP.width / 2;
+const hash = (id: string) => [...id].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 2166136261);
+/** Stable "random" tilt per sheet: within ±5° underneath, ±1.5° for the top sheet. */
+export const pileTilt = (id: string, depth: number) => ((hash(id) % 2001) / 1000 - 1) * (depth ? 5 : 1.5);
+/**
+ * Pile poses: each sheet's top-edge point at `anchor` (from its left corner, clamped inside narrow
+ * sheets) lands exactly on `pivot`, then the sheet rotates about the pivot. Pose x/y are the unrotated
+ * box position for a centre-origin transform, as everywhere else on the board.
+ */
+export function pilePoses(items: readonly { id: string; width: number; height: number }[], pivot: Point, anchor = stackClipAnchor(items.at(-1) ?? { width: 0 })) {
+  const poses = new Map<string, Pose>();
+  items.forEach((item, index) => {
+    const depth = items.length - 1 - index, rotation = pileTilt(item.id, depth), a = rotation * Math.PI / 180;
+    const u = Math.max(16, Math.min(anchor, item.width - 16)), cx = item.width / 2 - u, cy = item.height / 2;
+    const centre = { x: pivot.x + cx * Math.cos(a) - cy * Math.sin(a), y: pivot.y + cx * Math.sin(a) + cy * Math.cos(a) };
+    poses.set(item.id, { x: centre.x - item.width / 2, y: centre.y - item.height / 2, rotation, scale: 1 });
+  });
+  return poses;
+}
+/** Axis-aligned bounds of a centre-origin rotated pose. */
+export function poseBounds(pose: Pose, width: number, height: number): Bounds {
+  const a = pose.rotation * Math.PI / 180, w = Math.abs(width * Math.cos(a)) + Math.abs(height * Math.sin(a)), h = Math.abs(width * Math.sin(a)) + Math.abs(height * Math.cos(a));
+  return { x: pose.x + width / 2 - w / 2, y: pose.y + height / 2 - h / 2, width: w, height: h };
+}
