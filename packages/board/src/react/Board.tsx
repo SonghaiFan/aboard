@@ -1,4 +1,4 @@
-import { memo, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentType, type CSSProperties, type ReactNode } from "react";
+import { memo, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type CSSProperties, type ReactNode } from "react";
 import { createBoardStore, stackClipAnchor, stackClipKind, type BoardCommit, type BoardDocument, type BoardItem, type BoardStore, type JsonValue } from "../core/index.js";
 import { Context, SurfaceContext, useBoard } from "./context.js";
 export { useBoard, useBoardSnapshot } from "./context.js";
@@ -16,7 +16,7 @@ export type ItemTypes = Record<string, ItemDefinition>;
 const Content = memo(function Content({ component: Component, item }: { component: ComponentType<ItemComponentProps>; item: BoardItem }) {
   return <Component item={item} />;
 });
-function Item({ item, definition, selected, controller, stackSize, clipAnchor, expanded, preview }: { item: BoardItem; definition?: ItemDefinition; selected: boolean; controller: BoardController | null; stackSize: number; clipAnchor?: number; expanded: boolean; preview: boolean }) {
+const Item = memo(function Item({ item, definition, selected, controller, stackSize, clipAnchor, expanded, preview }: { item: BoardItem; definition?: ItemDefinition; selected: boolean; controller: BoardController | null; stackSize: number; clipAnchor?: number; expanded: boolean; preview: boolean }) {
   const node = useRef<HTMLDivElement>(null), backing = useRef<HTMLDivElement>(null);
   const board = useBoard();
   useLayoutEffect(() => {
@@ -48,7 +48,7 @@ function Item({ item, definition, selected, controller, stackSize, clipAnchor, e
     <button type="button" className="fboard-preview-close" hidden={!preview} aria-label="Close preview" title="Close preview" onClick={() => board.closePreview()}>×</button>
     {stackSize > 1 && !preview && <button className="fboard-stack-badge" data-clip={stackClipKind(stackSize)} style={{ "--clip-anchor": `${clipAnchor ?? 34}px` } as CSSProperties} aria-label={`${expanded ? "Close" : "Open"} stack of ${stackSize} cards`} aria-expanded={expanded} onClick={() => board.toggleStack(item.stackId!)}><span className="fboard-clip-count">{stackSize}</span></button>}
   </div></>;
-}
+});
 export interface BoardProps {
   initialDocument?: BoardDocument;
   /** Supply a stable instance to access commands outside the board. */
@@ -69,6 +69,9 @@ export function Board({ initialDocument, store: supplied, itemTypes, onCommit, c
   const typesRef = useRef(itemTypes); typesRef.current = itemTypes;
   const [controller, setController] = useState<BoardController | null>(null);
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+  // Indexed once per snapshot, so rendering stays linear in the number of items.
+  const stacks = useMemo(() => { const groups = new Map<string, BoardItem[]>(); for (const item of snapshot.document.items) if (item.stackId) groups.set(item.stackId, [...(groups.get(item.stackId) ?? []), item]); return groups; }, [snapshot.document]);
+  const selectedIds = useMemo(() => new Set(snapshot.selectedIds), [snapshot.selectedIds]);
   useLayoutEffect(() => {
     const controller = createController(root.current!, world.current!, guides.current!, store, snap, item => Object.hasOwn(typesRef.current, item.type) ? typesRef.current[item.type] : {}, panInertia);
     setController(controller);
@@ -81,9 +84,9 @@ export function Board({ initialDocument, store: supplied, itemTypes, onCommit, c
       <div ref={root} className="fboard-viewport" tabIndex={0} aria-label={`${label} canvas`}>
         <div ref={world} className="fboard-world">
           {snapshot.document.items.map(item => {
-            const members = item.stackId ? snapshot.document.items.filter(other => other.stackId === item.stackId) : [];
+            const members = item.stackId ? stacks.get(item.stackId) ?? [] : [];
             return <Item key={item.id} item={item} definition={Object.hasOwn(itemTypes, item.type) ? itemTypes[item.type] : undefined}
-              selected={snapshot.selectedIds.includes(item.id)} controller={controller} preview={snapshot.previewId === item.id}
+              selected={selectedIds.has(item.id)} controller={controller} preview={snapshot.previewId === item.id}
               stackSize={members.at(-1)?.id === item.id ? members.length : 0} clipAnchor={members.length > 1 ? stackClipAnchor(item) : undefined}
               expanded={item.kind === "folder" ? snapshot.openFolderId === item.id : !!item.stackId && snapshot.openStackId === item.stackId} />;
           })}

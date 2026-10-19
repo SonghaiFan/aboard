@@ -333,3 +333,7 @@
 :is(.fboard-item, .fboard-folder-backing).fboard-pushed { transition: translate 560ms cubic-bezier(.3, 1.3, .5, 1) var(--push-delay, 0ms), box-shadow 260ms var(--board-ease-lift), opacity 150ms ease; }
 :is(.fboard-item, .fboard-folder-backing).fboard-pushed.fboard-releasing { transition: translate 520ms cubic-bezier(.25, .8, .3, 1), box-shadow 260ms var(--board-ease-lift), opacity 150ms ease; }
 @media (prefers-reduced-motion: reduce) { .fboard-scrim, :is(.fboard-item, .fboard-folder-backing).fboard-pushed { transition: none; } }
+
+/* Off-screen cards are not rendered. Applied to card surfaces, not the item shell: the shell's clip,
+   grips and full-view extras overflow it, and paint containment would clip them. */
+.fboard-item:not([data-presenting]) :is(.fboard-text-card, .fboard-image-card, .fboard-unknown) { content-visibility: auto; }

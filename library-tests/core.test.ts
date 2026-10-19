@@ -438,3 +438,19 @@ test("folder fan bows along an arc: the middle card is highest, outer cards tilt
   assert.equal(poses[0].rotation, -poses[4].rotation); assert.ok(Math.abs(poses[4].rotation) <= 10);
   assert.equal(fan.get("a")!.rotation === 0 && cards.length === 1, false);
 });
+
+test("commits share unchanged items: identity is kept, only changed items are new and frozen", () => {
+  const store = createBoardStore({ version: 1, items: [
+    { id: "a", type: "card", x: 0, y: 0, width: 100, height: 80, data: { text: "one" } },
+    { id: "b", type: "card", x: 200, y: 0, width: 100, height: 80, data: { text: "two" } },
+  ] });
+  const before = store.getSnapshot().document;
+  store.move("a", { x: 50, y: 10 });
+  const after = store.getSnapshot().document;
+  assert.notEqual(after.items[0], before.items[0]); assert.equal(after.items[1], before.items[1], "untouched item keeps its object");
+  assert.equal(after.items[0].data, before.items[0].data, "unchanged data is shared too");
+  assert.ok(Object.isFrozen(after.items[0]) && Object.isFrozen(after));
+  store.transaction("Same values", draft => { draft.items[1].data = { text: "two" }; });
+  assert.equal(store.getSnapshot().document, after, "an equal edit is not a commit");
+  store.undo(); assert.equal(store.getSnapshot().document, before);
+});

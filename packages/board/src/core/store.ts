@@ -44,9 +44,9 @@ export function createBoardStore(initial: BoardDocument, options: number | Board
         void Promise.resolve(result).catch(() => {});
         throw new Error("Transactions must be synchronous; prepare asynchronous work first");
       }
-      normalizeStacks(next.items); valid = prepare(next);
+      normalizeStacks(next.items); valid = prepare(next, document);
     } finally { updating = false; }
-    if (JSON.stringify(valid) === JSON.stringify(document)) return;
+    if (valid.items.length === document.items.length && valid.items.every((item, index) => item === document.items[index])) return;
     if (!group || group !== historyGroup) { past.push(document); if (past.length > historyLimit) past.shift(); }
     historyGroup = group; future.length = 0;
     document = valid; emit("local", label);

@@ -1,4 +1,5 @@
 import { DEFAULT_SPRING, sampleSpring, type SpringOptions } from "./spring.js";
+import { cancelFrame, requestFrame } from "./frame.js";
 import { poseOf, type Pose } from "../core/containers.js";
 import type { Point } from "../core/types.js";
 export interface MotionOptions { spring?: SpringOptions; preserveVelocity?: boolean; progressVelocity?: number; onFinish?: () => void }
@@ -26,9 +27,9 @@ export function createPositionMotion(node: HTMLElement, initial: Point & Partial
   };
   // Interrupt from the last painted frame, rather than advancing unseen geometry
   // to the event timestamp. Position and velocity already share that frame.
-  const stop = () => { if (frame) { cancelAnimationFrame(frame); frame = 0; } clearTimeout(safety); done = undefined; };
+  const stop = () => { if (frame) { cancelFrame(frame); frame = 0; } clearTimeout(safety); done = undefined; };
   const finish = () => {
-    cancelAnimationFrame(frame); frame = 0; clearTimeout(safety);
+    cancelFrame(frame); frame = 0; clearTimeout(safety);
     position = { ...target }; velocity = { x: 0, y: 0, scale: 0, rotation: 0, width: 0, height: 0 }; promote(false); paint();
     const callback = done; done = undefined; callback?.();
   };
@@ -36,7 +37,7 @@ export function createPositionMotion(node: HTMLElement, initial: Point & Partial
     if (disposed) return;
     sample(); paint();
     if (performance.now() - start > 4000 || keys.every(key => Math.abs(position[key] - target[key]) < (key === "scale" ? .0001 : .02) && Math.abs(velocity[key]) < (key === "scale" ? .001 : .1))) finish();
-    else frame = requestAnimationFrame(tick);
+    else frame = requestFrame(tick);
   };
   paint();
   return {
@@ -49,7 +50,7 @@ export function createPositionMotion(node: HTMLElement, initial: Point & Partial
       if (reduced || keys.every(key => position[key] === target[key] && velocity[key] === 0)) { finish(); return; }
       from = { ...position }; speed = options.preserveVelocity === false ? { x: 0, y: 0, scale: 0, rotation: 0, width: 0, height: 0 } : { ...velocity };
       if (options.progressVelocity !== undefined) for (const key of keys) speed[key] = (target[key] - from[key]) * options.progressVelocity;
-      spring = options.spring ?? DEFAULT_SPRING; start = performance.now(); promote(true); frame = requestAnimationFrame(tick);
+      spring = options.spring ?? DEFAULT_SPRING; start = performance.now(); promote(true); frame = requestFrame(tick);
       safety = setTimeout(finish, 4200);
     },
     finish,

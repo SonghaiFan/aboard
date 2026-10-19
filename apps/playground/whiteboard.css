@@ -43,6 +43,7 @@
 .wb .fboard-item { --board-radius: 3px; }
 .wb-sticky { height: 100%; padding: 16px; border-radius: inherit; font: 14px/1.55 var(--font); overflow: hidden; }
 .wb-sticky .fboard-editable { height: 100%; overflow: hidden; }
+.wb .fboard-item:not([data-presenting]) .wb-sticky { content-visibility: auto; }
 .wb .fboard-text-card { background: var(--board-surface); }
 .wb .fboard-folder-back, .wb .fboard-folder-back::before { background: #cfd3d6; }
 .wb .fboard-folder-lid { background: var(--board-surface); }

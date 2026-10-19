@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { RichTextCard, RichImageCard } from "@franklin-board/react/rich-text";
 import { Board, CameraControls, DOCUMENT_SIZE, EditableText, ImageImport, ObjectControls, createBoardStore, defineItemType, useBoard, useBoardCamera, useBoardSnapshot, validateDocument,
-  type BoardCommit, type BoardDocument, type CreationOption, type ItemComponentProps } from "@franklin-board/react";
+  type BoardCommit, type BoardDocument, type BoardStore, type CreationOption, type ItemComponentProps } from "@franklin-board/react";
 import "@franklin-board/react/styles.css";
 import "./whiteboard.css";
+import { adoptImages, flushSave, loadBoard, portable, scheduleSave, storeImage } from "./whiteboard-storage.js";
 
-const KEY = "franklin-whiteboard-v1", SAVED = "Saved in this browser";
+const SAVED = "Saved in this browser";
 /** `tone` picks a grey from the palette; `color` is kept for boards saved by earlier versions. */
 type StickyData = { text: string; tone?: number; color?: string };
 function StickyCard({ item }: ItemComponentProps<StickyData>) {
@@ -44,13 +45,13 @@ function Chrome({ status, notify }: { status: string; notify: (message: string) 
     if (kind === "document") board.openPreview(id);
     requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector(`[data-board-item="${id}"] [data-board-text-body]`)?.dispatchEvent(new Event("fboard-edit"))));
   };
-  const backup = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(state.document)], { type: "application/json" })), link = Object.assign(document.createElement("a"), { href: url, download: "franklin-board.json" });
+  const backup = async () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(await portable(state.document))], { type: "application/json" })), link = Object.assign(document.createElement("a"), { href: url, download: "franklin-board.json" });
     link.click(); URL.revokeObjectURL(url); notify("Backup downloaded");
   };
   const open = async (selected: File | undefined) => {
     if (!selected) return;
-    try { board.load(validateDocument(JSON.parse(await selected.text()))); notify("Board opened"); } catch { notify("That file is not a Franklin board"); }
+    try { board.load(await adoptImages(validateDocument(JSON.parse(await selected.text())))); notify("Board opened"); } catch { notify("That file is not a Franklin board"); }
   };
   return <>
     <div className="wb-top">
@@ -58,7 +59,7 @@ function Chrome({ status, notify }: { status: string; notify: (message: string) 
       <div className="wb-links" role="toolbar" aria-label="Board">
         <button type="button" disabled={!state.canUndo} onClick={() => board.undo()}>Undo</button>
         <button type="button" disabled={!state.canRedo} onClick={() => board.redo()}>Redo</button>
-        <button type="button" onClick={backup}>Backup</button>
+        <button type="button" onClick={() => void backup()}>Backup</button>
         <button type="button" onClick={() => file.current?.click()}>Open</button>
         <input ref={file} type="file" accept="application/json,.json" hidden aria-label="Open backup file" onChange={event => { void open(event.target.files?.[0]); event.target.value = ""; }} />
       </div>
@@ -67,25 +68,30 @@ function Chrome({ status, notify }: { status: string; notify: (message: string) 
       <button type="button" onClick={() => add("note")}>Note</button>
       <button type="button" onClick={() => add("document")}>Document</button>
       <button type="button" onClick={() => add("folder")}>Folder</button>
-      <ImageImport label="Image" />
+      <ImageImport label="Image" resolveAsset={storeImage} />
     </nav>
     <p className="wb-status" role="status">{status}</p>
   </>;
 }
-function readSaved(): { document: BoardDocument; status: string } {
-  try { const saved = localStorage.getItem(KEY); return { document: saved ? validateDocument(JSON.parse(saved)) : starter, status: SAVED }; }
-  catch { return { document: starter, status: "Could not read your saved board" }; }
-}
 export function Whiteboard() {
-  const [loaded] = useState(readSaved), [store] = useState(() => createBoardStore(loaded.document));
-  const [status, setStatus] = useState(loaded.status), timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+  const [store, setStore] = useState<BoardStore | null>(null);
+  const [status, setStatus] = useState(SAVED), timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    loadBoard().then(document => { if (live) setStore(current => current ?? createBoardStore(document ?? starter)); },
+      () => { if (live) { setStore(current => current ?? createBoardStore(starter)); setStatus("Could not read your saved board"); } });
+    return () => { live = false; };
+  }, []);
   const notify = useCallback((message: string) => { setStatus(message); clearTimeout(timer.current); timer.current = setTimeout(() => setStatus(SAVED), 2600); }, []);
   const save = useCallback((event: BoardCommit) => {
-    try { localStorage.setItem(KEY, JSON.stringify(event.document)); if (event.source !== "external") setStatus(SAVED); }
-    catch { setStatus("Browser storage is full — download a backup"); }
+    scheduleSave(event.document, ok => setStatus(ok ? SAVED : "Could not save in this browser — download a backup"));
   }, []);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    const hidden = () => { if (document.visibilityState === "hidden") flushSave(); };
+    addEventListener("pagehide", flushSave); document.addEventListener("visibilitychange", hidden);
+    return () => { clearTimeout(timer.current); flushSave(); removeEventListener("pagehide", flushSave); document.removeEventListener("visibilitychange", hidden); };
+  }, []);
+  if (!store) return <div className="wb" aria-busy="true" />;
   return <div className="wb">
     <Board store={store} itemTypes={itemTypes} onCommit={save} label="Whiteboard">
       <ObjectControls creation={creation} doubleClickCreate="Note" />
