@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.library.json",
+  "compilerOptions": {
+    "rootDir": ".", "noEmit": true, "emitDeclarationOnly": false,
+    "paths": {"@franklin-board/react/rich-text": ["./packages/board/src/rich-text/index.tsx"],"@franklin-board/react": ["./packages/board/src/index.ts"]}
+  },
+  "include": ["apps/playground", "packages/board/src"]
+}

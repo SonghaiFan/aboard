@@ -1,3 +1,5 @@
+> **New React library foundation:** see [setup and architecture](docs/react-library-foundation.md) and [public API](packages/board/README.md). Run `npm run dev:library` for the new playground and the preserved legacy comparison.
+
 # Spatial learning canvas
 
 根据本机 Spatial 1.0.22（build 71）的安装包证据、原生界面对照及官网截图制作的本地学习版。原生应用使用 Swift / AppKit；画布使用浏览器 DOM、Pointer Events 和 IndexedDB；文档、图片正文和便签使用精简配置的 MDXEditor / React 编辑器。文档与图片共用同一个文档视图，图片仅增加首图；保留原文字／图片节点的预览与展开过渡。
@@ -74,3 +76,7 @@ MDXEditor 集成范围与验证见 `research/mdx-editor-lite.md`。
 ## Git 本地快照
 
 源码、测试、研究说明和运行素材纳入版本管理。`node_modules/`、`dist/`、`output/`、`.playwright-cli/` 和 `research/evidence/` 原始输出仅保留在本地，不纳入提交；研究说明中的原始证据路径需要这些本地文件。画布内容保存在浏览器 IndexedDB，不属于 Git 快照；请通过设置导出备份。
+
+React library object commands and the two folder deletion modes: [Object actions](docs/react-library-object-actions.md).
+
+React library camera controls, viewport API and context menus: [Navigation](docs/react-library-navigation.md).
