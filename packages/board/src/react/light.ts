@@ -7,11 +7,18 @@
 export function attachShadowLight(root: HTMLElement, selector: string) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let lit: HTMLElement | null = null, frame = 0, last: PointerEvent | null = null;
-  const clear = () => { if (lit) { lit.style.removeProperty("--board-lx"); lit.style.removeProperty("--board-ly"); lit = null; } };
+  let pile: HTMLElement[] = [];
+  const clear = () => {
+    if (lit) { lit.style.removeProperty("--board-lx"); lit.style.removeProperty("--board-ly"); lit = null; }
+    for (const sheet of pile) delete sheet.dataset.pileHover; pile = [];
+  };
   const apply = () => {
     frame = 0; const event = last; if (!event) return;
-    const card = (event.target as Element | null)?.closest<HTMLElement>(selector) ?? null;
-    if (card !== lit) clear();
+    const hit = (event.target as Element | null)?.closest<HTMLElement>(selector) ?? null, stack = hit?.dataset.stack;
+    // A closed pile is one object: every sheet shows the hover, and its base (largest) casts the shadow.
+    const sheets = stack ? [...root.querySelectorAll<HTMLElement>(`[data-stack="${CSS.escape(stack)}"]`)] : [];
+    const card = sheets.find(sheet => sheet.dataset.pile === "base") ?? hit;
+    if (card !== lit) { clear(); pile = sheets; for (const sheet of sheets) sheet.dataset.pileHover = ""; }
     if (!card || !root.contains(card)) return;
     const rect = card.getBoundingClientRect(); if (!rect.width || !rect.height) return;
     const x = Math.max(-1, Math.min(1, (event.clientX - rect.left) / rect.width * 2 - 1));

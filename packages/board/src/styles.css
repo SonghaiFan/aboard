@@ -337,3 +337,10 @@
 /* Off-screen cards are not rendered. Applied to card surfaces, not the item shell: the shell's clip,
    grips and full-view extras overflow it, and paint containment would clip them. */
 .fboard-item:not([data-presenting]) :is(.fboard-text-card, .fboard-image-card, .fboard-unknown) { content-visibility: auto; }
+
+/* Hovering any sheet of a closed pile lifts the pile as one: the base deepens, upper sheets stay flat. */
+@media (hover: hover) {
+  .fboard-viewport .fboard-item[data-pile="base"][data-pile-hover]:not([data-selected]) { box-shadow: var(--board-shadow-2); }
+  .fboard-viewport .fboard-item[data-pile="upper"]:not(.fboard-folder):hover:not([data-selected]) { box-shadow: var(--board-shadow-1); }
+}
+.fboard-item[data-pile] { cursor: pointer; }

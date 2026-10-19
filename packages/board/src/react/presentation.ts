@@ -81,17 +81,21 @@ export function createPresentation(root: HTMLElement, world: HTMLElement, store:
     const pocket = !!item.folderId && item.folderId !== state.openFolderId;
     const lookup = indexOf(state), stackTop = !item.stackId || lookup.top.get(item.stackId) === item.id;
     const focusId = state.previewId ?? flight?.id;
-    const inert = outsideSpace || (focusId ? focusId !== item.id : pocket || !!item.stackId && item.stackId !== state.openStackId && !stackTop);
-    node.inert = inert; node.tabIndex = inert ? -1 : 0;
-    if (inert) node.setAttribute("aria-hidden", "true"); else node.removeAttribute("aria-hidden");
+    const inert = outsideSpace || (focusId ? focusId !== item.id : pocket);
+    // Sheets under the top of a closed pile still take the pointer (any sheet acts for the whole stack),
+    // but stay out of the tab order and away from assistive tech, and their content cannot be used.
+    const under = !inert && !focusId && !!item.stackId && item.stackId !== state.openStackId && !stackTop;
+    node.inert = inert; node.tabIndex = inert || under ? -1 : 0;
+    if (inert || under) node.setAttribute("aria-hidden", "true"); else node.removeAttribute("aria-hidden");
     node.style.pointerEvents = inert ? "none" : "";
+    for (const child of node.children) (child as HTMLElement).inert = under;
     node.dataset.pocket = pocket ? "true" : "false";
     const muted = state.openStackId ? item.stackId !== state.openStackId : state.openFolderId ? item.folderId !== state.openFolderId && item.id !== state.openFolderId : false;
     node.dataset.muted = String(muted);
     // A closed pile casts one shadow, from its largest sheet; upper sheets keep a contact shadow.
     if (item.stackId && item.stackId !== state.openStackId) {
-      node.dataset.pile = lookup.base.get(item.stackId) === item.id ? "base" : "upper";
-    } else delete node.dataset.pile;
+      node.dataset.pile = lookup.base.get(item.stackId) === item.id ? "base" : "upper"; node.dataset.stack = item.stackId;
+    } else { delete node.dataset.pile; delete node.dataset.stack; delete node.dataset.pileHover; }
     let layer = index * 10 + (isFolder(item) ? 9 : 0);
     if (pocket) layer = Math.max(0, lookup.position.get(item.folderId!) ?? 0) * 10 + 1;
     if (item.folderId === state.openFolderId && state.openFolderId) layer += 2000;
