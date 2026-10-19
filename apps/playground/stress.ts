@@ -23,8 +23,8 @@ function random(seed: number) { return () => { seed = (seed + 0x6d2b79f5) | 0; l
 const words = "idea plan sketch margin quiet detail thread draft notes pattern signal colour paper light corner field outline motion layer".split(" ");
 const sentence = (rand: () => number, length: number) => Array.from({ length }, () => words[Math.floor(rand() * words.length)]).join(" ");
 
-/** A photo-like PNG: gradients, shapes and grain, so it compresses like a real picture (≈1–3 MB). */
-export function makePhoto(index: number, width = 1600, height = 1200) {
+/** A photo-like picture: gradients, shapes and grain, so it compresses like a real one (PNG ≈4.8 MB, JPEG 0.85 ≈0.6 MB as a data URL). */
+export function makePhoto(index: number, width = 1600, height = 1200, type = "image/png") {
   const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height;
   const context = canvas.getContext("2d")!, rand = random(index + 1), hue = Math.floor(rand() * 360);
   const sky = context.createLinearGradient(0, 0, width * rand(), height);
@@ -38,7 +38,7 @@ export function makePhoto(index: number, width = 1600, height = 1200) {
   for (let i = 0; i < data.length; i += 4) { const grain = (rand() - .5) * 26; data[i] += grain; data[i + 1] += grain; data[i + 2] += grain; }
   context.putImageData(pixels, 0, 0);
   context.fillStyle = "rgb(255 255 255 / .85)"; context.font = "bold 120px system-ui"; context.fillText(`#${index + 1}`, 60, height - 80);
-  return canvas.toDataURL("image/png");
+  return canvas.toDataURL(type, .85);
 }
 export const imageItem = (id: string, x: number, y: number, src: string, index: number): BoardItem => ({ id, type: "image", x, y, width: 320, height: 240,
   data: { src, title: `stress-photo-${index + 1}.png`, caption: "", naturalWidth: 1600, naturalHeight: 1200 } });

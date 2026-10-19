@@ -158,17 +158,44 @@ if (wanted.includes('images')) {
 if (wanted.includes('storage')) {
   // Real save path: insert generated photos one at a time; each insert commits and saves.
   await open('stress=100');
-  results.storage = await page.evaluate(async () => {
-    const { board, saves, makePhoto, imageItem } = window.__stress, rows = [];
+  results.storage = {};
+  for (const type of ['image/png', 'image/jpeg']) results.storage[type] = await page.evaluate(async type => {
+    const { board, saves, makePhoto, imageItem } = window.__stress, rows = [], first = board.getSnapshot().document.items.length;
     for (let i = 0; i < 30; i++) {
-      const src = makePhoto(1000 + i), before = saves.length;
-      board.insert([imageItem(`photo-${i}`, 100 + i * 30, 100, src, i)]);
+      const src = makePhoto(1000 + i, 1600, 1200, type), before = saves.length;
+      board.insert([imageItem(`photo-${type.length}-${i}`, 100 + i * 30, 100, src, i)]);
       const save = saves[before]; rows.push({ images: i + 1, imageBytes: src.length, documentBytes: save.bytes, ok: save.ok, stringify: save.stringify, setItem: save.setItem });
       if (!save.ok) break;
     }
+    board.remove(board.getSnapshot().document.items.slice(first).map(item => item.id), 'delete');
     return rows;
-  });
+  }, type);
   results.storage.quota = await page.evaluate(() => { localStorage.removeItem('franklin-quota-probe'); let size = 1 << 20, total = 0; const chunk = n => 'x'.repeat(n); const keys = []; while (size >= 1024) { try { const key = `franklin-quota-probe-${keys.length}`; localStorage.setItem(key, chunk(size)); keys.push(key); total += size; } catch { size >>= 1; } } keys.forEach(key => localStorage.removeItem(key)); return total; });
+}
+if (wanted.includes('experiments')) {
+  // Diagnosis only (CSS injected by the harness, no library change): which cost goes away when one suspect is switched off?
+  const n = Number(process.env.PROFILE_N || 2000); results.experiments = { n };
+  const variants = { baseline: '', worldLayer: '.fboard-world { will-change: transform; }', noShadows: '.fboard-item, .fboard-folder-lid, .fboard-folder-back { box-shadow: none !important; transition: none !important; }', noVeil: '.fboard-scrim { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }' };
+  for (const [name, css] of Object.entries(variants)) {
+    await open(`stress=${n}`); if (css) await page.addStyleTag({ content: css }); await resetCamera();
+    const row = results.experiments[name] = {};
+    row.wheelPan = await measure(() => wheel(120, 6, 9));
+    await resetCamera(); const [single] = await visibleLoose('sticky', 1);
+    row.dragOne = await measure(() => dragPath(single));
+    if (name === 'baseline') { await resetCamera(); await page.keyboard.down('Alt'); row.dragOneNoSnap = await measure(() => dragPath(single)); await page.keyboard.up('Alt'); }
+    await resetCamera();
+    const id = await centre('stack'), rect = await box(id);
+    row.stackOpen = await measure(async () => { await page.mouse.click(rect.x + rect.width / 2, rect.y + rect.height / 2); }, 1200);
+    row.stackClose = await measure(() => page.keyboard.press('Escape'), 1200);
+    log('experiment', name, row.wheelPan.p95, row.stackOpen.dropped);
+  }
+  // What a single-card drag writes to the DOM each frame, outside the dragged card itself.
+  await open(`stress=${n}`); await resetCamera();
+  const [id] = await visibleLoose('sticky', 1);
+  await page.evaluate(id => { const counts = window.__mutations = {}; window.__observer = new MutationObserver(list => { for (const m of list) { if (m.target.closest?.(`[data-board-item="${id}"]`)) continue; const key = `${m.type} ${m.attributeName ?? ''} on ${m.target.className || m.target.nodeName}`; counts[key] = (counts[key] ?? 0) + 1; } }); window.__observer.observe(document.body, { attributes: true, childList: true, subtree: true }); }, id);
+  await dragPath(id); await sleep(300);
+  results.experiments.dragMutations = await page.evaluate(() => { window.__observer.disconnect(); return Object.entries(window.__mutations).sort((a, b) => b[1] - a[1]).slice(0, 12); });
+  await save();
 }
 if (wanted.includes('profile')) {
   const n = Number(process.env.PROFILE_N || 2000), scenario = process.env.PROFILE_SCENARIO || 'dragOne';

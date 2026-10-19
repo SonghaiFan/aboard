@@ -1,0 +1,2326 @@
+{
+ "when": "2026-10-19T09:55:39.246Z",
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+ "machine": "Apple M4, 16 GB, macOS 26 (Darwin 25.6), external 60 Hz display, DPR 1",
+ "refreshMs": 16.7,
+ "viewport": {
+  "width": 1440,
+  "height": 873,
+  "dpr": 1
+ },
+ "developmentReact": {
+  "sizes": {
+   "100": {
+    "mount": {
+     "seed": 0.5,
+     "mount": 115.89999997615814,
+     "paint": 130.59999999403954,
+     "fromNavigation": 159.7000000178814,
+     "items": 100,
+     "dom": 1442,
+     "heapMB": 21
+    },
+    "dragOne": {
+     "frames": 243,
+     "p50": 16.7,
+     "p95": 17.6,
+     "max": 50,
+     "over16": 89,
+     "dropped": 2,
+     "droppedPct": 0.8,
+     "loafs": 1,
+     "loafMax": 65.2,
+     "loafRender": 35.2,
+     "topScripts": [
+      "down main.js:2376282 25.6ms"
+     ],
+     "release": {
+      "frame": 17.6,
+      "loaf": 0
+     }
+    },
+    "dragTen": {
+     "frames": 240,
+     "p50": 16.7,
+     "p95": 17.6,
+     "max": 17.7,
+     "over16": 92,
+     "dropped": 0,
+     "droppedPct": 0,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": [],
+     "release": {
+      "frame": 17.6,
+      "loaf": 0
+     }
+    },
+    "wheelPan": {
+     "frames": 303,
+     "p50": 16.7,
+     "p95": 17.6,
+     "max": 17.7,
+     "over16": 147,
+     "dropped": 0,
+     "droppedPct": 0,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": []
+    },
+    "ctrlZoom": {
+     "frames": 241,
+     "p50": 16.7,
+     "p95": 17.6,
+     "max": 17.7,
+     "over16": 133,
+     "dropped": 0,
+     "droppedPct": 0,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": []
+    },
+    "fitZoom": 0.41087776401318465,
+    "wheelPanAll": {
+     "frames": 351,
+     "p50": 16.7,
+     "p95": 17.6,
+     "max": 17.7,
+     "over16": 188,
+     "dropped": 0,
+     "droppedPct": 0,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": []
+    },
+    "folderOpen": {
+     "frames": 76,
+     "p50": 16.7,
+     "p95": 17.6,
+     "max": 32.4,
+     "over16": 42,
+     "dropped": 1,
+     "droppedPct": 1.3,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": []
+    },
+    "folderClose": {
+     "frames": 74,
+     "p50": 16.7,
+     "p95": 17.6,
+     "max": 17.7,
+     "over16": 39,
+     "dropped": 0,
+     "droppedPct": 0,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": []
+    },
+    "stackOpen": {
+     "frames": 76,
+     "p50": 16.7,
+     "p95": 17.5,
+     "max": 33.4,
+     "over16": 43,
+     "dropped": 1,
+     "droppedPct": 1.3,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": []
+    },
+    "stackClose": {
+     "frames": 73,
+     "p50": 16.7,
+     "p95": 17.6,
+     "max": 17.6,
+     "over16": 24,
+     "dropped": 0,
+     "droppedPct": 0,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": []
+    },
+    "commit": {
+     "sync": 2,
+     "toFrame": 27.69999998807907,
+     "stringify": 0.09999999403953552,
+     "setItem": 0,
+     "bytes": 28849,
+     "ok": true
+    }
+   },
+   "500": {
+    "mount": {
+     "seed": 0.699999988079071,
+     "mount": 330.59999999403954,
+     "paint": 392.30000001192093,
+     "fromNavigation": 424.2000000178814,
+     "items": 500,
+     "dom": 7058,
+     "heapMB": 62
+    },
+    "dragOne": {
+     "frames": 244,
+     "p50": 16.7,
+     "p95": 17.2,
+     "max": 117.7,
+     "over16": 80,
+     "dropped": 6,
+     "droppedPct": 2.4,
+     "loafs": 1,
+     "loafMax": 123.1,
+     "loafRender": 0.4,
+     "topScripts": [
+      "down main.js:2376282 99.8ms"
+     ],
+     "release": {
+      "frame": 33.4,
+      "loaf": 0
+     }
+    },
+    "dragTen": {
+     "frames": 244,
+     "p50": 16.7,
+     "p95": 17.6,
+     "max": 17.6,
+     "over16": 101,
+     "dropped": 0,
+     "droppedPct": 0,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": [],
+     "release": {
+      "frame": 33.3,
+      "loaf": 0
+     }
+    },
+    "wheelPan": {
+     "frames": 396,
+     "p50": 16.7,
+     "p95": 17.6,
+     "max": 33.4,
+     "over16": 193,
+     "dropped": 2,
+     "droppedPct": 0.5,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": []
+    },
+    "ctrlZoom": {
+     "frames": 258,
+     "p50": 16.7,
+     "p95": 17.6,
+     "max": 17.7,
+     "over16": 142,
+     "dropped": 0,
+     "droppedPct": 0,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": []
+    },
+    "fitZoom": 0.15,
+    "wheelPanAll": {
+     "frames": 385,
+     "p50": 16.7,
+     "p95": 17.6,
+     "max": 17.7,
+     "over16": 201,
+     "dropped": 0,
+     "droppedPct": 0,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": []
+    },
+    "folderOpen": {
+     "frames": 75,
+     "p50": 16.7,
+     "p95": 17.6,
+     "max": 116.7,
+     "over16": 42,
+     "dropped": 11,
+     "droppedPct": 12.8,
+     "loafs": 2,
+     "loafMax": 130,
+     "loafRender": 1.9,
+     "topScripts": [
+      "down main.js:2376282 107.3ms",
+      "up main.js:2385782 63.2ms"
+     ]
+    },
+    "folderClose": {
+     "frames": 74,
+     "p50": 16.7,
+     "p95": 17.6,
+     "max": 99,
+     "over16": 27,
+     "dropped": 5,
+     "droppedPct": 6.3,
+     "loafs": 1,
+     "loafMax": 113.8,
+     "loafRender": 12.2,
+     "topScripts": [
+      "key main.js:2389248 99.3ms",
+      "tick main.js:1210764 10.4ms"
+     ]
+    },
+    "stackOpen": {
+     "frames": 75,
+     "p50": 16.7,
+     "p95": 17.6,
+     "max": 101,
+     "over16": 26,
+     "dropped": 10,
+     "droppedPct": 11.8,
+     "loafs": 2,
+     "loafMax": 121.7,
+     "loafRender": 2.2,
+     "topScripts": [
+      "down main.js:2376282 96.9ms",
+      "up main.js:2385782 63.5ms"
+     ]
+    },
+    "stackClose": {
+     "frames": 74,
+     "p50": 16.7,
+     "p95": 17.6,
+     "max": 100.1,
+     "over16": 29,
+     "dropped": 5,
+     "droppedPct": 6.3,
+     "loafs": 1,
+     "loafMax": 112.2,
+     "loafRender": 9.8,
+     "topScripts": [
+      "key main.js:2389248 100ms",
+      "tick main.js:1210764 9.3ms"
+     ]
+    },
+    "commit": {
+     "sync": 11,
+     "toFrame": 58.19999998807907,
+     "stringify": 0.19999998807907104,
+     "setItem": 0.09999999403953552,
+     "bytes": 134459,
+     "ok": true
+    }
+   },
+   "750": {
+    "mount": {
+     "seed": 1.5,
+     "mount": 544.5,
+     "paint": 596.2999999821186,
+     "fromNavigation": 641.7999999821186,
+     "items": 750,
+     "dom": 10593,
+     "heapMB": 50
+    },
+    "dragOne": {
+     "frames": 267,
+     "p50": 16.7,
+     "p95": 18.2,
+     "max": 183.4,
+     "over16": 75,
+     "dropped": 11,
+     "droppedPct": 4,
+     "loafs": 1,
+     "loafMax": 182.2,
+     "loafRender": 40.5,
+     "topScripts": [
+      "down main.js:2376282 109.6ms"
+     ],
+     "release": {
+      "frame": 50.1,
+      "loaf": 51
+     }
+    },
+    "dragTen": {
+     "frames": 263,
+     "p50": 16.7,
+     "p95": 17.4,
+     "max": 33.3,
+     "over16": 117,
+     "dropped": 1,
+     "droppedPct": 0.4,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": [],
+     "release": {
+      "frame": 50,
+      "loaf": 53.3
+     }
+    },
+    "wheelPan": {
+     "frames": 284,
+     "p50": 16.7,
+     "p95": 17.6,
+     "max": 33.3,
+     "over16": 135,
+     "dropped": 2,
+     "droppedPct": 0.7,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": []
+    },
+    "ctrlZoom": {
+     "frames": 239,
+     "p50": 16.7,
+     "p95": 17.9,
+     "max": 34.7,
+     "over16": 134,
+     "dropped": 1,
+     "droppedPct": 0.4,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": []
+    },
+    "fitZoom": 0.15,
+    "wheelPanAll": {
+     "frames": 394,
+     "p50": 16.7,
+     "p95": 17.5,
+     "max": 33.5,
+     "over16": 214,
+     "dropped": 2,
+     "droppedPct": 0.5,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": []
+    },
+    "folderOpen": {
+     "frames": 74,
+     "p50": 16.7,
+     "p95": 18.6,
+     "max": 150.1,
+     "over16": 42,
+     "dropped": 17,
+     "droppedPct": 18.7,
+     "loafs": 2,
+     "loafMax": 161,
+     "loafRender": 1.8,
+     "topScripts": [
+      "down main.js:2376282 127.5ms",
+      "up main.js:2385782 102.3ms"
+     ]
+    },
+    "folderClose": {
+     "frames": 73,
+     "p50": 16.7,
+     "p95": 18.2,
+     "max": 166.8,
+     "over16": 27,
+     "dropped": 10,
+     "droppedPct": 12,
+     "loafs": 1,
+     "loafMax": 177.5,
+     "loafRender": 15.5,
+     "topScripts": [
+      "key main.js:2389248 156.2ms",
+      "tick main.js:1210764 12.6ms"
+     ]
+    },
+    "stackOpen": {
+     "frames": 75,
+     "p50": 16.7,
+     "p95": 18.5,
+     "max": 150.1,
+     "over16": 26,
+     "dropped": 16,
+     "droppedPct": 17.6,
+     "loafs": 2,
+     "loafMax": 155.5,
+     "loafRender": 2.7,
+     "topScripts": [
+      "down main.js:2376282 121.6ms",
+      "up main.js:2385782 102.4ms"
+     ]
+    },
+    "stackClose": {
+     "frames": 74,
+     "p50": 16.7,
+     "p95": 18.5,
+     "max": 168.5,
+     "over16": 27,
+     "dropped": 9,
+     "droppedPct": 10.8,
+     "loafs": 1,
+     "loafMax": 175.4,
+     "loafRender": 11.7,
+     "topScripts": [
+      "key main.js:2389248 158.7ms",
+      "tick main.js:1210764 11.3ms"
+     ]
+    },
+    "commit": {
+     "sync": 21.200000017881393,
+     "toFrame": 95.59999999403954,
+     "stringify": 0.20000001788139343,
+     "setItem": 0.19999998807907104,
+     "bytes": 214203,
+     "ok": true
+    }
+   },
+   "1000": {
+    "mount": {
+     "seed": 1.199999988079071,
+     "mount": 798.7000000178814,
+     "paint": 915.7000000178814,
+     "fromNavigation": 961.3000000119209,
+     "items": 1000,
+     "dom": 13974,
+     "heapMB": 119
+    },
+    "dragOne": {
+     "frames": 278,
+     "p50": 16.7,
+     "p95": 17.6,
+     "max": 183.5,
+     "over16": 91,
+     "dropped": 12,
+     "droppedPct": 4.1,
+     "loafs": 1,
+     "loafMax": 186.8,
+     "loafRender": 0.1,
+     "topScripts": [
+      "down main.js:2376282 144.9ms"
+     ],
+     "release": {
+      "frame": 83.4,
+      "loaf": 71.9
+     }
+    },
+    "dragTen": {
+     "frames": 327,
+     "p50": 16.7,
+     "p95": 17.6,
+     "max": 33.4,
+     "over16": 153,
+     "dropped": 3,
+     "droppedPct": 0.9,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": [],
+     "release": {
+      "frame": 83.4,
+      "loaf": 67.8
+     }
+    },
+    "wheelPan": {
+     "frames": 308,
+     "p50": 16.7,
+     "p95": 33.4,
+     "max": 50.9,
+     "over16": 190,
+     "dropped": 64,
+     "droppedPct": 17.2,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": []
+    },
+    "ctrlZoom": {
+     "frames": 260,
+     "p50": 16.7,
+     "p95": 33.4,
+     "max": 65.7,
+     "over16": 153,
+     "dropped": 53,
+     "droppedPct": 16.9,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": []
+    },
+    "fitZoom": 0.15,
+    "wheelPanAll": {
+     "frames": 395,
+     "p50": 16.7,
+     "p95": 17.6,
+     "max": 33.2,
+     "over16": 190,
+     "dropped": 1,
+     "droppedPct": 0.3,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": []
+    },
+    "folderOpen": {
+     "frames": 74,
+     "p50": 16.7,
+     "p95": 17.6,
+     "max": 200.9,
+     "over16": 29,
+     "dropped": 23,
+     "droppedPct": 23.7,
+     "loafs": 2,
+     "loafMax": 201.9,
+     "loafRender": 1,
+     "topScripts": [
+      "down main.js:2376282 154.5ms",
+      "up main.js:2385782 151.3ms"
+     ]
+    },
+    "folderClose": {
+     "frames": 73,
+     "p50": 16.7,
+     "p95": 17.7,
+     "max": 199.1,
+     "over16": 25,
+     "dropped": 13,
+     "droppedPct": 15.1,
+     "loafs": 1,
+     "loafMax": 212.7,
+     "loafRender": 16.1,
+     "topScripts": [
+      "key main.js:2389248 191.9ms"
+     ]
+    },
+    "stackOpen": {
+     "frames": 74,
+     "p50": 16.7,
+     "p95": 17.6,
+     "max": 184.1,
+     "over16": 32,
+     "dropped": 21,
+     "droppedPct": 22.1,
+     "loafs": 2,
+     "loafMax": 189.8,
+     "loafRender": 3.7,
+     "topScripts": [
+      "down main.js:2376282 146.2ms",
+      "up main.js:2385782 146.2ms"
+     ]
+    },
+    "stackClose": {
+     "frames": 74,
+     "p50": 16.7,
+     "p95": 17.7,
+     "max": 217.7,
+     "over16": 30,
+     "dropped": 13,
+     "droppedPct": 14.9,
+     "loafs": 1,
+     "loafMax": 216.5,
+     "loafRender": 17.2,
+     "topScripts": [
+      "key main.js:2389248 194.5ms",
+      "tick main.js:1210764 16.4ms"
+     ]
+    },
+    "commit": {
+     "sync": 33.69999998807907,
+     "toFrame": 142.59999999403954,
+     "stringify": 0.30000001192092896,
+     "setItem": 0.09999999403953552,
+     "bytes": 277881,
+     "ok": true
+    }
+   },
+   "2000": {
+    "mount": {
+     "seed": 2.100000023841858,
+     "mount": 2228.399999976158,
+     "paint": 2453.7999999821186,
+     "fromNavigation": 2512.7999999821186,
+     "items": 2000,
+     "dom": 27729,
+     "heapMB": 159
+    },
+    "dragOne": {
+     "frames": 370,
+     "p50": 16.8,
+     "p95": 216.3,
+     "max": 1568.4,
+     "over16": 261,
+     "dropped": 1107,
+     "droppedPct": 74.9,
+     "loafs": 32,
+     "loafMax": 1460.9,
+     "loafRender": 1739.3,
+     "topScripts": [
+      "dispatchDiscreteEvent main.js:1002143 2877.6ms",
+      "down main.js:2376282 2670.1ms",
+      "up main.js:2385782 1643.8ms",
+      "tick main.js:2335575 1253.4ms"
+     ],
+     "release": {
+      "frame": 83.4,
+      "loaf": 0
+     }
+    },
+    "dragTen": {
+     "frames": 349,
+     "p50": 49.9,
+     "p95": 116.7,
+     "max": 867.1,
+     "over16": 294,
+     "dropped": 1081,
+     "droppedPct": 75.6,
+     "loafs": 17,
+     "loafMax": 817.7,
+     "loafRender": 71.2,
+     "topScripts": [
+      "down main.js:2376282 3505.7ms",
+      "up main.js:2385782 2743.3ms",
+      "dispatchDiscreteEvent main.js:1002143 223.3ms",
+      "apply main.js:2403246 33.1ms"
+     ],
+     "release": {
+      "frame": 83.4,
+      "loaf": 0
+     }
+    },
+    "wheelPan": {
+     "frames": 292,
+     "p50": 17.5,
+     "p95": 51,
+     "max": 84.1,
+     "over16": 186,
+     "dropped": 270,
+     "droppedPct": 48,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": []
+    },
+    "ctrlZoom": {
+     "frames": 245,
+     "p50": 16.7,
+     "p95": 50.1,
+     "max": 100.1,
+     "over16": 135,
+     "dropped": 164,
+     "droppedPct": 40.1,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": []
+    },
+    "fitZoom": 0.15,
+    "wheelPanAll": {
+     "frames": 300,
+     "p50": 16.7,
+     "p95": 33.5,
+     "max": 49.9,
+     "over16": 138,
+     "dropped": 74,
+     "droppedPct": 19.8,
+     "loafs": 1,
+     "loafMax": 51.6,
+     "loafRender": 1.2,
+     "topScripts": []
+    },
+    "folderOpen": {
+     "frames": 56,
+     "p50": 16.7,
+     "p95": 50,
+     "max": 717,
+     "over16": 26,
+     "dropped": 62,
+     "droppedPct": 52.5,
+     "loafs": 1,
+     "loafMax": 712.2,
+     "loafRender": 8.4,
+     "topScripts": [
+      "down main.js:2376282 391.1ms",
+      "dispatchDiscreteEvent main.js:1002143 231.9ms"
+     ]
+    },
+    "folderClose": {
+     "frames": 69,
+     "p50": 16.7,
+     "p95": 17.7,
+     "max": 332.5,
+     "over16": 21,
+     "dropped": 21,
+     "droppedPct": 23.3,
+     "loafs": 1,
+     "loafMax": 322.7,
+     "loafRender": 6,
+     "topScripts": [
+      "key main.js:2389248 288.6ms"
+     ]
+    },
+    "stackOpen": {
+     "frames": 58,
+     "p50": 16.7,
+     "p95": 82.7,
+     "max": 550.3,
+     "over16": 23,
+     "dropped": 70,
+     "droppedPct": 54.7,
+     "loafs": 2,
+     "loafMax": 504.9,
+     "loafRender": 7.6,
+     "topScripts": [
+      "up main.js:2385782 449.5ms",
+      "down main.js:2376282 299ms",
+      "apply main.js:2403246 6.3ms"
+     ]
+    },
+    "stackClose": {
+     "frames": 63,
+     "p50": 16.7,
+     "p95": 33.3,
+     "max": 451.2,
+     "over16": 23,
+     "dropped": 34,
+     "droppedPct": 35.1,
+     "loafs": 1,
+     "loafMax": 441.2,
+     "loafRender": 8.2,
+     "topScripts": [
+      "key main.js:2389248 397.8ms"
+     ]
+    },
+    "commit": {
+     "sync": 109.80000001192093,
+     "toFrame": 397.19999998807907,
+     "stringify": 0.699999988079071,
+     "setItem": 0.20000001788139343,
+     "bytes": 546960,
+     "ok": true
+    }
+   }
+  },
+  "images": {
+   "500:5": {
+    "mount": {
+     "seed": 389.40000000596046,
+     "mount": 412.69999998807907,
+     "paint": 602.3000000119209,
+     "fromNavigation": 1109.800000011921,
+     "items": 500,
+     "dom": 7214,
+     "heapMB": 112
+    },
+    "dragOne": {
+     "frames": 249,
+     "p50": 16.7,
+     "p95": 17.6,
+     "max": 116.7,
+     "over16": 78,
+     "dropped": 6,
+     "droppedPct": 2.4,
+     "loafs": 1,
+     "loafMax": 119.3,
+     "loafRender": 0.2,
+     "topScripts": [
+      "down main.js:2376282 97.1ms"
+     ],
+     "release": {
+      "frame": 99.6,
+      "loaf": 104.7
+     }
+    },
+    "dragTen": {
+     "frames": 255,
+     "p50": 16.7,
+     "p95": 17.7,
+     "max": 33.6,
+     "over16": 122,
+     "dropped": 2,
+     "droppedPct": 0.8,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": [],
+     "release": {
+      "frame": 100,
+      "loaf": 109.2
+     }
+    },
+    "wheelPan": {
+     "frames": 397,
+     "p50": 16.7,
+     "p95": 17,
+     "max": 17.7,
+     "over16": 197,
+     "dropped": 0,
+     "droppedPct": 0,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": []
+    },
+    "ctrlZoom": {
+     "frames": 265,
+     "p50": 16.7,
+     "p95": 17.2,
+     "max": 17.7,
+     "over16": 137,
+     "dropped": 0,
+     "droppedPct": 0,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": []
+    },
+    "fitZoom": 0.15,
+    "wheelPanAll": {
+     "frames": 383,
+     "p50": 16.7,
+     "p95": 17.1,
+     "max": 33,
+     "over16": 206,
+     "dropped": 1,
+     "droppedPct": 0.3,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": []
+    },
+    "folderOpen": {
+     "frames": 74,
+     "p50": 16.7,
+     "p95": 17.3,
+     "max": 133.4,
+     "over16": 25,
+     "dropped": 13,
+     "droppedPct": 14.9,
+     "loafs": 2,
+     "loafMax": 143.9,
+     "loafRender": 1.7,
+     "topScripts": [
+      "down main.js:2376282 115.6ms",
+      "up main.js:2385782 70.1ms"
+     ]
+    },
+    "folderClose": {
+     "frames": 73,
+     "p50": 16.7,
+     "p95": 17.6,
+     "max": 116.7,
+     "over16": 25,
+     "dropped": 7,
+     "droppedPct": 8.8,
+     "loafs": 1,
+     "loafMax": 120.9,
+     "loafRender": 14.8,
+     "topScripts": [
+      "key main.js:2389248 102.6ms",
+      "tick main.js:1210764 12.3ms"
+     ]
+    },
+    "stackOpen": {
+     "frames": 75,
+     "p50": 16.7,
+     "p95": 17.4,
+     "max": 100.1,
+     "over16": 28,
+     "dropped": 9,
+     "droppedPct": 10.7,
+     "loafs": 2,
+     "loafMax": 113.5,
+     "loafRender": 2.3,
+     "topScripts": [
+      "down main.js:2376282 89.6ms",
+      "up main.js:2385782 65.2ms"
+     ]
+    },
+    "stackClose": {
+     "frames": 73,
+     "p50": 16.7,
+     "p95": 17,
+     "max": 83.4,
+     "over16": 28,
+     "dropped": 5,
+     "droppedPct": 6.4,
+     "loafs": 1,
+     "loafMax": 109.6,
+     "loafRender": 10.7,
+     "topScripts": [
+      "key main.js:2389248 98.4ms",
+      "tick main.js:1210764 10ms"
+     ]
+    },
+    "commit": {
+     "sync": 75.39999997615814,
+     "toFrame": 166,
+     "stringify": 13.599999994039536,
+     "setItem": 2,
+     "bytes": 23498643,
+     "ok": false
+    }
+   },
+   "500:20": {
+    "mount": {
+     "seed": 1443.5,
+     "mount": 822.0999999940395,
+     "paint": 1341.9000000059605,
+     "fromNavigation": 2831.600000023842,
+     "items": 500,
+     "dom": 7791,
+     "heapMB": 363
+    },
+    "dragOne": {
+     "frames": 247,
+     "p50": 16.7,
+     "p95": 16.8,
+     "max": 116.2,
+     "over16": 62,
+     "dropped": 6,
+     "droppedPct": 2.4,
+     "loafs": 1,
+     "loafMax": 125.8,
+     "loafRender": 0.3,
+     "topScripts": [
+      "down main.js:2376282 101ms"
+     ],
+     "release": {
+      "frame": 316.8,
+      "loaf": 317.8
+     }
+    },
+    "dragTen": {
+     "frames": 250,
+     "p50": 16.7,
+     "p95": 17,
+     "max": 17.6,
+     "over16": 108,
+     "dropped": 0,
+     "droppedPct": 0,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": [],
+     "release": {
+      "frame": 316.8,
+      "loaf": 333.5
+     }
+    },
+    "wheelPan": {
+     "frames": 314,
+     "p50": 16.7,
+     "p95": 17.5,
+     "max": 33.4,
+     "over16": 165,
+     "dropped": 1,
+     "droppedPct": 0.3,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": []
+    },
+    "ctrlZoom": {
+     "frames": 262,
+     "p50": 16.7,
+     "p95": 17.3,
+     "max": 283.5,
+     "over16": 142,
+     "dropped": 16,
+     "droppedPct": 5.8,
+     "loafs": 1,
+     "loafMax": 291.1,
+     "loafRender": 0.2,
+     "topScripts": []
+    },
+    "fitZoom": 0.15599377743354587,
+    "wheelPanAll": {
+     "frames": 337,
+     "p50": 16.7,
+     "p95": 17.5,
+     "max": 17.7,
+     "over16": 174,
+     "dropped": 0,
+     "droppedPct": 0,
+     "loafs": 0,
+     "loafMax": 0,
+     "loafRender": 0,
+     "topScripts": []
+    },
+    "folderOpen": {
+     "frames": 70,
+     "p50": 16.7,
+     "p95": 17.4,
+     "max": 150.1,
+     "over16": 26,
+     "dropped": 19,
+     "droppedPct": 21.3,
+     "loafs": 2,
+     "loafMax": 152.5,
+     "loafRender": 1.7,
+     "topScripts": [
+      "down main.js:2376282 123.5ms",
+      "up main.js:2385782 70.8ms"
+     ]
+    },
+    "folderClose": {
+     "frames": 73,
+     "p50": 16.7,
+     "p95": 17.6,
+     "max": 133.4,
+     "over16": 25,
+     "dropped": 11,
+     "droppedPct": 13.1,
+     "loafs": 1,
+     "loafMax": 136.5,
+     "loafRender": 15.3,
+     "topScripts": [
+      "key main.js:2389248 115.7ms",
+      "tick main.js:1210764 13.1ms"
+     ]
+    },
+    "stackOpen": {
+     "frames": 75,
+     "p50": 16.7,
+     "p95": 17.1,
+     "max": 100.1,
+     "over16": 29,
+     "dropped": 10,
+     "droppedPct": 11.8,
+     "loafs": 2,
+     "loafMax": 121.3,
+     "loafRender": 3,
+     "topScripts": [
+      "down main.js:2376282 95.8ms",
+      "up main.js:2385782 66.1ms"
+     ]
+    },
+    "stackClose": {
+     "frames": 73,
+     "p50": 16.7,
+     "p95": 17.6,
+     "max": 133.4,
+     "over16": 27,
+     "dropped": 7,
+     "droppedPct": 8.8,
+     "loafs": 1,
+     "loafMax": 134.6,
+     "loafRender": 9.9,
+     "topScripts": [
+      "key main.js:2389248 121.1ms",
+      "tick main.js:1210764 9.3ms"
+     ]
+    },
+    "commit": {
+     "sync": 275.5,
+     "toFrame": 438.80000001192093,
+     "stringify": 55.900000005960464,
+     "setItem": 7.899999976158142,
+     "bytes": 95228844,
+     "ok": false
+    }
+   }
+  }
+ },
+ "productionReact": {
+  "1000": {
+   "mount": {
+    "seed": 2.300000011920929,
+    "mount": 493.39999997615814,
+    "paint": 547.6999999880791,
+    "fromNavigation": 597.5,
+    "items": 1000,
+    "dom": 13974,
+    "heapMB": 36
+   },
+   "dragOne": {
+    "frames": 317,
+    "p50": 16.7,
+    "p95": 18.6,
+    "max": 116.8,
+    "over16": 115,
+    "dropped": 8,
+    "droppedPct": 2.5,
+    "loafs": 1,
+    "loafMax": 114.2,
+    "loafRender": 38.7,
+    "topScripts": [
+     "ge main.js:660021 30.7ms"
+    ],
+    "release": {
+     "frame": 68,
+     "loaf": 54.7
+    }
+   },
+   "dragTen": {
+    "frames": 349,
+    "p50": 16.7,
+    "p95": 18.6,
+    "max": 33.4,
+    "over16": 157,
+    "dropped": 2,
+    "droppedPct": 0.6,
+    "loafs": 0,
+    "loafMax": 0,
+    "loafRender": 0,
+    "topScripts": [],
+    "release": {
+     "frame": 84.7,
+     "loaf": 69.7
+    }
+   },
+   "wheelPan": {
+    "frames": 370,
+    "p50": 16.7,
+    "p95": 18.7,
+    "max": 34,
+    "over16": 193,
+    "dropped": 13,
+    "droppedPct": 3.4,
+    "loafs": 0,
+    "loafMax": 0,
+    "loafRender": 0,
+    "topScripts": []
+   },
+   "ctrlZoom": {
+    "frames": 251,
+    "p50": 16.7,
+    "p95": 18.7,
+    "max": 50,
+    "over16": 136,
+    "dropped": 9,
+    "droppedPct": 3.5,
+    "loafs": 0,
+    "loafMax": 0,
+    "loafRender": 0,
+    "topScripts": []
+   },
+   "fitZoom": 0.15,
+   "wheelPanAll": {
+    "frames": 391,
+    "p50": 16.7,
+    "p95": 18.6,
+    "max": 33.4,
+    "over16": 202,
+    "dropped": 4,
+    "droppedPct": 1,
+    "loafs": 0,
+    "loafMax": 0,
+    "loafRender": 0,
+    "topScripts": []
+   },
+   "folderOpen": {
+    "frames": 73,
+    "p50": 16.7,
+    "p95": 33.5,
+    "max": 133.5,
+    "over16": 29,
+    "dropped": 14,
+    "droppedPct": 16.1,
+    "loafs": 2,
+    "loafMax": 114.9,
+    "loafRender": 2.2,
+    "topScripts": [
+     "qr main.js:665679 90.5ms",
+     "ge main.js:660021 35.4ms"
+    ]
+   },
+   "folderClose": {
+    "frames": 73,
+    "p50": 16.7,
+    "p95": 18.6,
+    "max": 101.9,
+    "over16": 32,
+    "dropped": 7,
+    "droppedPct": 8.8,
+    "loafs": 1,
+    "loafMax": 108.6,
+    "loafRender": 16.7,
+    "topScripts": [
+     "Vr main.js:667468 85.2ms"
+    ]
+   },
+   "stackOpen": {
+    "frames": 74,
+    "p50": 16.7,
+    "p95": 18.7,
+    "max": 133.4,
+    "over16": 29,
+    "dropped": 12,
+    "droppedPct": 14,
+    "loafs": 2,
+    "loafMax": 116.6,
+    "loafRender": 3.5,
+    "topScripts": [
+     "qr main.js:665679 91ms",
+     "ge main.js:660021 36.6ms"
+    ]
+   },
+   "stackClose": {
+    "frames": 73,
+    "p50": 16.7,
+    "p95": 18.6,
+    "max": 83.5,
+    "over16": 29,
+    "dropped": 5,
+    "droppedPct": 6.4,
+    "loafs": 1,
+    "loafMax": 99.2,
+    "loafRender": 17,
+    "topScripts": [
+     "Vr main.js:667468 80.3ms",
+     "b main.js:232576 16.1ms"
+    ]
+   },
+   "commit": {
+    "sync": 33.5,
+    "toFrame": 69.40000000596046,
+    "stringify": 0.30000001192092896,
+    "setItem": 0.09999999403953552,
+    "bytes": 277881,
+    "ok": true
+   }
+  },
+  "2000": {
+   "mount": {
+    "seed": 2.199999988079071,
+    "mount": 1374.199999988079,
+    "paint": 1645.9000000059605,
+    "fromNavigation": 1708.4000000059605,
+    "items": 2000,
+    "dom": 27729,
+    "heapMB": 61
+   },
+   "dragOne": {
+    "frames": 457,
+    "p50": 16.7,
+    "p95": 33.4,
+    "max": 166.8,
+    "over16": 221,
+    "dropped": 88,
+    "droppedPct": 16.1,
+    "loafs": 1,
+    "loafMax": 167.9,
+    "loafRender": 0.2,
+    "topScripts": [
+     "ge main.js:660021 83.3ms"
+    ],
+    "release": {
+     "frame": 200.1,
+     "loaf": 108.9
+    }
+   },
+   "dragTen": {
+    "frames": 432,
+    "p50": 16.7,
+    "p95": 33.4,
+    "max": 100.1,
+    "over16": 291,
+    "dropped": 117,
+    "droppedPct": 21.3,
+    "loafs": 2,
+    "loafMax": 111.9,
+    "loafRender": 27.9,
+    "topScripts": [
+     "VoidFunction main.js:162788 82.9ms"
+    ],
+    "release": {
+     "frame": 214.7,
+     "loaf": 118.1
+    }
+   },
+   "wheelPan": {
+    "frames": 291,
+    "p50": 16.8,
+    "p95": 100.3,
+    "max": 118.6,
+    "over16": 192,
+    "dropped": 618,
+    "droppedPct": 68,
+    "loafs": 0,
+    "loafMax": 0,
+    "loafRender": 0,
+    "topScripts": []
+   },
+   "ctrlZoom": {
+    "frames": 258,
+    "p50": 16.7,
+    "p95": 100.1,
+    "max": 133.4,
+    "over16": 149,
+    "dropped": 338,
+    "droppedPct": 56.7,
+    "loafs": 0,
+    "loafMax": 0,
+    "loafRender": 0,
+    "topScripts": []
+   },
+   "fitZoom": 0.15,
+   "wheelPanAll": {
+    "frames": 303,
+    "p50": 16.7,
+    "p95": 33.4,
+    "max": 35.4,
+    "over16": 164,
+    "dropped": 72,
+    "droppedPct": 19.2,
+    "loafs": 0,
+    "loafMax": 0,
+    "loafRender": 0,
+    "topScripts": []
+   },
+   "folderOpen": {
+    "frames": 49,
+    "p50": 16.7,
+    "p95": 100.1,
+    "max": 364.9,
+    "over16": 25,
+    "dropped": 55,
+    "droppedPct": 52.9,
+    "loafs": 2,
+    "loafMax": 303,
+    "loafRender": 2.8,
+    "topScripts": [
+     "qr main.js:665679 252.3ms",
+     "ge main.js:660021 98.2ms"
+    ]
+   },
+   "folderClose": {
+    "frames": 52,
+    "p50": 18.3,
+    "p95": 35.3,
+    "max": 234.1,
+    "over16": 35,
+    "dropped": 39,
+    "droppedPct": 42.9,
+    "loafs": 1,
+    "loafMax": 231.3,
+    "loafRender": 36.9,
+    "topScripts": [
+     "Vr main.js:667468 194.1ms",
+     "b main.js:232576 29.5ms"
+    ]
+   },
+   "stackOpen": {
+    "frames": 60,
+    "p50": 16.7,
+    "p95": 66.7,
+    "max": 350.1,
+    "over16": 30,
+    "dropped": 44,
+    "droppedPct": 42.3,
+    "loafs": 2,
+    "loafMax": 300,
+    "loafRender": 6.8,
+    "topScripts": [
+     "qr main.js:665679 249.7ms",
+     "ge main.js:660021 91.8ms",
+     "s main.js:675703 5.3ms"
+    ]
+   },
+   "stackClose": {
+    "frames": 65,
+    "p50": 16.7,
+    "p95": 33.4,
+    "max": 250.2,
+    "over16": 28,
+    "dropped": 26,
+    "droppedPct": 28.6,
+    "loafs": 1,
+    "loafMax": 248,
+    "loafRender": 34.1,
+    "topScripts": [
+     "Vr main.js:667468 207.7ms",
+     "b main.js:232576 33.1ms"
+    ]
+   },
+   "commit": {
+    "sync": 107.2999999821186,
+    "toFrame": 227.59999999403954,
+    "stringify": 0.699999988079071,
+    "setItem": 0.20000001788139343,
+    "bytes": 546937,
+    "ok": true
+   }
+  }
+ },
+ "storage": {
+  "image/png": [
+   {
+    "images": 1,
+    "imageBytes": 4857566,
+    "documentBytes": 4886591,
+    "ok": true,
+    "stringify": 3.699999988079071,
+    "setItem": 5
+   },
+   {
+    "images": 2,
+    "imageBytes": 4722306,
+    "documentBytes": 9609073,
+    "ok": false,
+    "stringify": 4.699999988079071,
+    "setItem": 1.300000011920929
+   }
+  ],
+  "image/jpeg": [
+   {
+    "images": 1,
+    "imageBytes": 574291,
+    "documentBytes": 603317,
+    "ok": true,
+    "stringify": 0.30000001192092896,
+    "setItem": 0.19999998807907104
+   },
+   {
+    "images": 2,
+    "imageBytes": 578655,
+    "documentBytes": 1182149,
+    "ok": true,
+    "stringify": 0.5,
+    "setItem": 0.9000000059604645
+   },
+   {
+    "images": 3,
+    "imageBytes": 579427,
+    "documentBytes": 1761753,
+    "ok": true,
+    "stringify": 0.9000000059604645,
+    "setItem": 1
+   },
+   {
+    "images": 4,
+    "imageBytes": 576015,
+    "documentBytes": 2337945,
+    "ok": true,
+    "stringify": 1.199999988079071,
+    "setItem": 1.5
+   },
+   {
+    "images": 5,
+    "imageBytes": 574407,
+    "documentBytes": 2912529,
+    "ok": true,
+    "stringify": 1.4000000059604645,
+    "setItem": 1.699999988079071
+   },
+   {
+    "images": 6,
+    "imageBytes": 580487,
+    "documentBytes": 3493193,
+    "ok": true,
+    "stringify": 1.699999988079071,
+    "setItem": 3.5
+   },
+   {
+    "images": 7,
+    "imageBytes": 575975,
+    "documentBytes": 4069345,
+    "ok": true,
+    "stringify": 1.9000000059604645,
+    "setItem": 5.299999982118607
+   },
+   {
+    "images": 8,
+    "imageBytes": 577559,
+    "documentBytes": 4647081,
+    "ok": true,
+    "stringify": 2.4000000059604645,
+    "setItem": 5.0999999940395355
+   },
+   {
+    "images": 9,
+    "imageBytes": 576679,
+    "documentBytes": 5223937,
+    "ok": true,
+    "stringify": 2.600000023841858,
+    "setItem": 3.0999999940395355
+   },
+   {
+    "images": 10,
+    "imageBytes": 582699,
+    "documentBytes": 5806814,
+    "ok": false,
+    "stringify": 2.7999999821186066,
+    "setItem": 0.7000000178813934
+   }
+  ],
+  "quota": 5213184
+ },
+ "experiments": {
+  "n": 2000,
+  "baseline": {
+   "wheelPan": {
+    "frames": 287,
+    "p50": 16.8,
+    "p95": 100.1,
+    "max": 116.7,
+    "over16": 199,
+    "dropped": 620,
+    "droppedPct": 68.4,
+    "loafs": 0,
+    "loafMax": 0,
+    "loafRender": 0,
+    "topScripts": []
+   },
+   "dragOne": {
+    "frames": 456,
+    "p50": 16.7,
+    "p95": 33.3,
+    "max": 400.2,
+    "over16": 269,
+    "dropped": 74,
+    "droppedPct": 14,
+    "loafs": 1,
+    "loafMax": 406.7,
+    "loafRender": 34,
+    "topScripts": [
+     "down main.js:2376282 289.2ms"
+    ],
+    "release": {
+     "frame": 200.1,
+     "loaf": 105.8
+    }
+   },
+   "dragOneNoSnap": {
+    "frames": 250,
+    "p50": 16.7,
+    "p95": 17.5,
+    "max": 83.5,
+    "over16": 123,
+    "dropped": 5,
+    "droppedPct": 2,
+    "loafs": 1,
+    "loafMax": 90.8,
+    "loafRender": 0.2,
+    "topScripts": [],
+    "release": {
+     "frame": 183.5,
+     "loaf": 97
+    }
+   },
+   "stackOpen": {
+    "frames": 37,
+    "p50": 16.7,
+    "p95": 150.1,
+    "max": 983.8,
+    "over16": 20,
+    "dropped": 89,
+    "droppedPct": 70.6,
+    "loafs": 1,
+    "loafMax": 902.3,
+    "loafRender": 8.5,
+    "topScripts": [
+     "up main.js:2385782 458.8ms",
+     "down main.js:2376282 302.5ms",
+     "apply main.js:2403246 6.9ms"
+    ]
+   },
+   "stackClose": {
+    "frames": 52,
+    "p50": 16.7,
+    "p95": 83.4,
+    "max": 500.2,
+    "over16": 25,
+    "dropped": 52,
+    "droppedPct": 50,
+    "loafs": 1,
+    "loafMax": 432.6,
+    "loafRender": 28.5,
+    "topScripts": [
+     "key main.js:2389248 401ms",
+     "tick main.js:1210764 27.7ms"
+    ]
+   }
+  },
+  "worldLayer": {
+   "wheelPan": {
+    "frames": 309,
+    "p50": 16.8,
+    "p95": 83.4,
+    "max": 83.5,
+    "over16": 205,
+    "dropped": 393,
+    "droppedPct": 56,
+    "loafs": 0,
+    "loafMax": 0,
+    "loafRender": 0,
+    "topScripts": []
+   },
+   "dragOne": {
+    "frames": 438,
+    "p50": 16.7,
+    "p95": 33.4,
+    "max": 400.1,
+    "over16": 289,
+    "dropped": 143,
+    "droppedPct": 24.6,
+    "loafs": 1,
+    "loafMax": 387.6,
+    "loafRender": 0.2,
+    "topScripts": [
+     "down main.js:2376282 300.9ms"
+    ],
+    "release": {
+     "frame": 183.4,
+     "loaf": 111.2
+    }
+   },
+   "stackOpen": {
+    "frames": 46,
+    "p50": 16.7,
+    "p95": 66.7,
+    "max": 1000.2,
+    "over16": 33,
+    "dropped": 82,
+    "droppedPct": 64.1,
+    "loafs": 1,
+    "loafMax": 931.7,
+    "loafRender": 9.3,
+    "topScripts": [
+     "up main.js:2385782 474.8ms",
+     "down main.js:2376282 304.4ms",
+     "apply main.js:2403246 7.7ms"
+    ]
+   },
+   "stackClose": {
+    "frames": 56,
+    "p50": 16.7,
+    "p95": 66.7,
+    "max": 466.8,
+    "over16": 32,
+    "dropped": 46,
+    "droppedPct": 45.1,
+    "loafs": 1,
+    "loafMax": 424.8,
+    "loafRender": 29.5,
+    "topScripts": [
+     "key main.js:2389248 394.2ms",
+     "tick main.js:1210764 28.8ms"
+    ]
+   }
+  },
+  "noShadows": {
+   "wheelPan": {
+    "frames": 289,
+    "p50": 16.8,
+    "p95": 100.1,
+    "max": 134.3,
+    "over16": 185,
+    "dropped": 604,
+    "droppedPct": 67.6,
+    "loafs": 0,
+    "loafMax": 0,
+    "loafRender": 0,
+    "topScripts": []
+   },
+   "dragOne": {
+    "frames": 401,
+    "p50": 16.7,
+    "p95": 18.3,
+    "max": 400.2,
+    "over16": 222,
+    "dropped": 37,
+    "droppedPct": 8.4,
+    "loafs": 1,
+    "loafMax": 384.2,
+    "loafRender": 0.2,
+    "topScripts": [
+     "down main.js:2376282 308.9ms"
+    ],
+    "release": {
+     "frame": 200.1,
+     "loaf": 106
+    }
+   },
+   "stackOpen": {
+    "frames": 47,
+    "p50": 16.7,
+    "p95": 98.4,
+    "max": 967.1,
+    "over16": 29,
+    "dropped": 78,
+    "droppedPct": 62.4,
+    "loafs": 1,
+    "loafMax": 890.4,
+    "loafRender": 7.4,
+    "topScripts": [
+     "up main.js:2385782 458.9ms",
+     "down main.js:2376282 296.2ms",
+     "apply main.js:2403246 6.3ms"
+    ]
+   },
+   "stackClose": {
+    "frames": 55,
+    "p50": 16.7,
+    "p95": 83.4,
+    "max": 516.9,
+    "over16": 35,
+    "dropped": 50,
+    "droppedPct": 47.6,
+    "loafs": 1,
+    "loafMax": 432.9,
+    "loafRender": 28.3,
+    "topScripts": [
+     "key main.js:2389248 401.4ms",
+     "tick main.js:1210764 27.5ms"
+    ]
+   }
+  },
+  "noVeil": {
+   "wheelPan": {
+    "frames": 285,
+    "p50": 16.7,
+    "p95": 17.9,
+    "max": 33.4,
+    "over16": 76,
+    "dropped": 2,
+    "droppedPct": 0.7,
+    "loafs": 0,
+    "loafMax": 0,
+    "loafRender": 0,
+    "topScripts": []
+   },
+   "dragOne": {
+    "frames": 452,
+    "p50": 16.7,
+    "p95": 33.3,
+    "max": 416.9,
+    "over16": 221,
+    "dropped": 57,
+    "droppedPct": 11.2,
+    "loafs": 1,
+    "loafMax": 410.2,
+    "loafRender": 0.2,
+    "topScripts": [
+     "down main.js:2376282 327.3ms"
+    ],
+    "release": {
+     "frame": 116.8,
+     "loaf": 117.2
+    }
+   },
+   "stackOpen": {
+    "frames": 42,
+    "p50": 16.7,
+    "p95": 100.2,
+    "max": 1000.4,
+    "over16": 23,
+    "dropped": 85,
+    "droppedPct": 66.9,
+    "loafs": 1,
+    "loafMax": 914.4,
+    "loafRender": 7.7,
+    "topScripts": [
+     "up main.js:2385782 457.7ms",
+     "down main.js:2376282 302.7ms",
+     "apply main.js:2403246 6.4ms"
+    ]
+   },
+   "stackClose": {
+    "frames": 56,
+    "p50": 16.7,
+    "p95": 100,
+    "max": 485.2,
+    "over16": 31,
+    "dropped": 48,
+    "droppedPct": 46.2,
+    "loafs": 1,
+    "loafMax": 428.9,
+    "loafRender": 29.3,
+    "topScripts": [
+     "key main.js:2389248 395.6ms",
+     "tick main.js:1210764 28.5ms"
+    ]
+   }
+  },
+  "dragMutations": [
+   [
+    "childList  on fboard-guides",
+    321
+   ],
+   [
+    "attributes name on INPUT",
+    4
+   ],
+   [
+    "attributes data-gesture on fboard-viewport",
+    2
+   ],
+   [
+    "attributes type on INPUT",
+    2
+   ],
+   [
+    "attributes data-drop-target on fboard-item",
+    2
+   ],
+   [
+    "attributes data-drop-hint on fboard-viewport",
+    2
+   ],
+   [
+    "childList  on fboard-object-controls",
+    1
+   ]
+  ]
+ },
+ "profiles": {
+  "dragOne": {
+   "scenario": "dragOne",
+   "n": 2000,
+   "selfMs": [
+    [
+     "getBoundingClientRect :0",
+     3151.9
+    ],
+    [
+     "(idle) :0",
+     3036.3
+    ],
+    [
+     "(program) :0",
+     2810.8
+    ],
+    [
+     "exports.jsx main.js:1277",
+     71
+    ],
+    [
+     "EditableText main.js:24010",
+     57.1
+    ],
+    [
+     "destination main.js:56314",
+     48.9
+    ],
+    [
+     "jsxDEVImpl main.js:1206",
+     38.7
+    ],
+    [
+     "querySelector :0",
+     33.2
+    ],
+    [
+     "(anonymous) main.js:57174",
+     31.4
+    ],
+    [
+     "snapPosition main.js:55395",
+     27.8
+    ],
+    [
+     "RichText main.js:54653",
+     27.6
+    ],
+    [
+     "(anonymous) main.js:56312",
+     27.4
+    ],
+    [
+     "(garbage collector) :0",
+     26
+    ],
+    [
+     "visibleItems main.js:56310",
+     17.9
+    ],
+    [
+     "updateProperties main.js:17492",
+     16.2
+    ],
+    [
+     "trackDrop main.js:56325",
+     13
+    ],
+    [
+     "(anonymous) main.js:24013",
+     9.4
+    ],
+    [
+     "(anonymous) main.js:57175",
+     7.6
+    ],
+    [
+     "validateProperty main.js:4070",
+     6.8
+    ],
+    [
+     "exports.jsxs main.js:1294",
+     5.6
+    ],
+    [
+     "now :0",
+     5.5
+    ],
+    [
+     "validateProperties$2 main.js:4053",
+     5.1
+    ],
+    [
+     "elementsFromPoint :0",
+     5
+    ],
+    [
+     "run :0",
+     5
+    ],
+    [
+     "runWithFiberInDEV main.js:2713",
+     5
+    ],
+    [
+     "(anonymous) main.js:54657",
+     4.6
+    ],
+    [
+     "commitUpdate main.js:18648",
+     4.3
+    ],
+    [
+     "FolderCard main.js:55544",
+     4.1
+    ],
+    [
+     "(anonymous) :0",
+     3.9
+    ],
+    [
+     "apply main.js:57035",
+     3.6
+    ]
+   ],
+   "mainThreadMs": {
+    "FunctionCall": 3306.8,
+    "FireAnimationFrame": 3263.1,
+    "UpdateLayoutTree": 3188.9,
+    "Commit": 994.3,
+    "Layerize": 631.7,
+    "Paint": 469.2,
+    "PrePaint": 121.7,
+    "Layout": 80.4,
+    "HitTest": 72.9,
+    "EventDispatch": 51.6,
+    "UpdateLayer": 17.7,
+    "MinorGC": 3.1,
+    "V8.GC_SCAVENGER": 2.5
+   },
+   "otherThreadsMs": {
+    "GpuChannel::ExecuteDeferredRequest": 157.8,
+    "GPUTask": 152.9,
+    "RendererRasterWorker": 150.3,
+    "RasterDecoderImpl::DoEndRasterCHROMIUM": 96.9,
+    "RasterDecoderImpl::DoEndRasterCHROMIUM::Flush": 92.7,
+    "SkiaOutputSurfaceImplOnGpu::SwapBuffers": 63.6,
+    "RasterDecoderImpl::DoRasterCHROMIUM": 37.9,
+    "RasterDecoderImpl::DoRasterCHROMIUM::Deserializing": 37.1,
+    "DisplayScheduler::DrawAndSwap": 27.2,
+    "Display::DrawAndSwap": 27
+   }
+  },
+  "wheelPan": {
+   "scenario": "wheelPan",
+   "n": 2000,
+   "selfMs": [
+    [
+     "(program) :0",
+     14341.3
+    ],
+    [
+     "(idle) :0",
+     1422.6
+    ],
+    [
+     "exports.jsx main.js:1277",
+     5.9
+    ],
+    [
+     "exports.jsxs main.js:1294",
+     2.8
+    ],
+    [
+     "postMessage :0",
+     1.3
+    ],
+    [
+     "validateProperties$2 main.js:4053",
+     1.3
+    ],
+    [
+     "(anonymous) main.js:15452",
+     1.3
+    ],
+    [
+     "performWorkUntilDeadline main.js:1332",
+     1.3
+    ],
+    [
+     "updatedAncestorInfoDev main.js:3720",
+     1.1
+    ],
+    [
+     "(anonymous) main.js:16465",
+     1.1
+    ],
+    [
+     "interactive main.js:56244",
+     1
+    ],
+    [
+     "jsxDEVImpl main.js:1206",
+     1
+    ],
+    [
+     "validateProperty main.js:4070",
+     1
+    ],
+    [
+     "(anonymous) main.js:55665",
+     0.8
+    ],
+    [
+     "getNearestMountedFiber main.js:1965",
+     0.5
+    ],
+    [
+     "run :0",
+     0.5
+    ],
+    [
+     "recursivelyTraversePassiveUnmountEffects main.js:14062",
+     0.5
+    ],
+    [
+     "createWorkInProgress main.js:5431",
+     0.5
+    ],
+    [
+     "prepareFreshStack main.js:14721",
+     0.5
+    ],
+    [
+     "now :0",
+     0.5
+    ],
+    [
+     "pushHostContainer main.js:2328",
+     0.5
+    ],
+    [
+     "getChildHostContextProd main.js:18559",
+     0.5
+    ],
+    [
+     "isConcurrentActEnvironment main.js:14247",
+     0.5
+    ],
+    [
+     "flushPassiveEffects main.js:15803",
+     0.3
+    ],
+    [
+     "commitHookPassiveMountEffects main.js:11410",
+     0.3
+    ],
+    [
+     "getEventTarget main.js:4287",
+     0.3
+    ],
+    [
+     "getBoundingClientRect :0",
+     0.3
+    ],
+    [
+     "dispatchContinuousEvent main.js:20014",
+     0.3
+    ],
+    [
+     "reconcileChildrenArray main.js:6774",
+     0.3
+    ],
+    [
+     "set main.js:24219",
+     0.3
+    ]
+   ],
+   "mainThreadMs": {
+    "Layerize": 12171,
+    "Paint": 694.4,
+    "HitTest": 671.2,
+    "Commit": 260,
+    "EventDispatch": 35.2,
+    "FunctionCall": 34.6,
+    "UpdateLayer": 31.3,
+    "PrePaint": 14,
+    "UpdateLayoutTree": 12.7,
+    "FireAnimationFrame": 0.1
+   },
+   "otherThreadsMs": {
+    "GpuChannel::ExecuteDeferredRequest": 31.1,
+    "GPUTask": 29.5,
+    "RendererRasterWorker": 29,
+    "SkiaOutputSurfaceImplOnGpu::SwapBuffers": 19.9,
+    "RasterDecoderImpl::DoEndRasterCHROMIUM": 17.3,
+    "RasterDecoderImpl::DoEndRasterCHROMIUM::Flush": 16.8,
+    "DisplayScheduler::DrawAndSwap": 11.6,
+    "Display::DrawAndSwap": 11.5,
+    "SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass": 9.4,
+    "RasterDecoderImpl::DoRasterCHROMIUM": 8.4
+   }
+  },
+  "stackOpen": {
+   "scenario": "stackOpen",
+   "n": 2000,
+   "selfMs": [
+    [
+     "(program) :0",
+     1828.1
+    ],
+    [
+     "(idle) :0",
+     870.9
+    ],
+    [
+     "EditableText main.js:24010",
+     162.7
+    ],
+    [
+     "exports.jsx main.js:1277",
+     120.6
+    ],
+    [
+     "projectDocument main.js:55786",
+     118.7
+    ],
+    [
+     "(anonymous) main.js:57174",
+     93
+    ],
+    [
+     "jsxDEVImpl main.js:1206",
+     87.5
+    ],
+    [
+     "style main.js:55701",
+     73
+    ],
+    [
+     "(anonymous) main.js:56179",
+     59.1
+    ],
+    [
+     "RichText main.js:54653",
+     43.1
+    ],
+    [
+     "updateProperties main.js:17492",
+     35.1
+    ],
+    [
+     "(garbage collector) :0",
+     30.4
+    ],
+    [
+     "(anonymous) main.js:57175",
+     23
+    ],
+    [
+     "(anonymous) main.js:24013",
+     22.7
+    ],
+    [
+     "run :0",
+     18.8
+    ],
+    [
+     "validateProperty main.js:4070",
+     18.8
+    ],
+    [
+     "commitUpdate main.js:18648",
+     17.7
+    ],
+    [
+     "runWithFiberInDEV main.js:2713",
+     14.2
+    ],
+    [
+     "now :0",
+     12.6
+    ],
+    [
+     "warnUnknownProperties main.js:4265",
+     11.9
+    ],
+    [
+     "exports.jsxs main.js:1294",
+     11.3
+    ],
+    [
+     "validateProperties$2 main.js:4053",
+     11.1
+    ],
+    [
+     "(anonymous) main.js:55707",
+     10.4
+    ],
+    [
+     "(anonymous) main.js:56183",
+     8.4
+    ],
+    [
+     "(anonymous) main.js:55719",
+     8.4
+    ],
+    [
+     "(anonymous) main.js:54657",
+     7.9
+    ],
+    [
+     "createWorkInProgress main.js:5431",
+     7.2
+    ],
+    [
+     "exports.createElement main.js:832",
+     6.6
+    ],
+    [
+     "setProp main.js:16865",
+     6.5
+    ],
+    [
+     "FolderCard main.js:55544",
+     6.1
+    ]
+   ],
+   "mainThreadMs": {
+    "FunctionCall": 1201.9,
+    "EventDispatch": 1170,
+    "Layerize": 1007.9,
+    "UpdateLayoutTree": 223.1,
+    "Commit": 157.8,
+    "HitTest": 83.4,
+    "Paint": 57.4,
+    "FireAnimationFrame": 32.2,
+    "MinorGC": 26.4,
+    "V8.GC_SCAVENGER": 26.2,
+    "PrePaint": 25.9,
+    "UpdateLayer": 3.7,
+    "Layout": 3.4,
+    "TimerFire": 0.3
+   },
+   "otherThreadsMs": {
+    "SkiaOutputSurfaceImplOnGpu::SwapBuffers": 23.4,
+    "GpuChannel::ExecuteDeferredRequest": 13.8,
+    "GPUTask": 12.4,
+    "RendererRasterWorker": 12.2,
+    "DisplayScheduler::DrawAndSwap": 10.2,
+    "Display::DrawAndSwap": 10.1,
+    "RasterDecoderImpl::DoEndRasterCHROMIUM": 7.6,
+    "RasterDecoderImpl::DoEndRasterCHROMIUM::Flush": 7.3,
+    "DirectRenderer::DrawFrame": 7,
+    "DirectRenderer::DrawRenderPass": 6.1
+   }
+  }
+ }
+}
