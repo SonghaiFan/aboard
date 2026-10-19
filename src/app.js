@@ -338,7 +338,7 @@ function fileIntoFolder(items,folder){
   const item=doc.items.find(i=>i.id===id),one=new Map([[id,node]]),gather=nativeMotionSpring('dropGather');
   const fit=Math.round(Math.min(.96,(folder.height-48)/item.height,(folder.width-24)/item.width)*50)/50;
   const scale=.72*fit,rotation=item.rotation;
-  node.style.transform=`translate(${folder.x+folder.width/2-item.width/2}px,${folder.y+folder.height*.05-item.height/2}px) rotate(${rotation}deg) scale(${scale})`;
+  node.style.transform=`translate(${folder.x+folder.width/2-item.width/2}px,${folder.y-96-item.height/2}px) rotate(${rotation}deg) scale(${scale})`;
   node.style.pointerEvents='none';node.style.zIndex='600000';node.dataset.filingPhase='gather';
   animateLayout(one,before,{spring:gather,preserveVelocity:false});
   return {id,node,item,one,scale,rotation,gather};
