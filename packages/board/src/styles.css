@@ -47,9 +47,10 @@
 .fboard-marquee { position: absolute; border: 1px solid var(--board-accent); background: color-mix(in srgb, var(--board-accent) 10%, transparent); }
 .fboard-resize-grips { position: absolute; inset: 0; pointer-events: none; }
 /* Grips are thin ink marks just inside the card: arcs that follow the corner, bars on the edges.
-   Only the grip nearest the pointer fades in (data-grip, set by attachGripProximity). */
+   While a card is hovered its nearest grip fades in (data-grip), coloured to contrast with the
+   card or photo beneath it (--board-grip), both set by attachGripProximity. */
 .fboard-resize { position: absolute; width: 20px; height: 20px; border: 0; padding: 0; background: none; opacity: 0; pointer-events: none; touch-action: none; transition: opacity 120ms ease; }
-.fboard-resize::after { content: ""; position: absolute; border: 0 solid color-mix(in srgb, var(--board-ink) 88%, transparent); }
+.fboard-resize::after { content: ""; position: absolute; border: 0 solid var(--board-grip, color-mix(in srgb, var(--board-ink) 88%, transparent)); filter: drop-shadow(0 0 1px var(--board-grip-halo, transparent)); }
 .fboard-item:hover:not([data-pocket="true"]) .fboard-resize, .fboard-item:focus-within .fboard-resize { pointer-events: auto; }
 .fboard-item[data-grip="n"] .fboard-resize-n, .fboard-item[data-grip="s"] .fboard-resize-s, .fboard-item[data-grip="e"] .fboard-resize-e, .fboard-item[data-grip="w"] .fboard-resize-w,
 .fboard-item[data-grip="ne"] .fboard-resize-ne, .fboard-item[data-grip="nw"] .fboard-resize-nw, .fboard-item[data-grip="se"] .fboard-resize-se, .fboard-item[data-grip="sw"] .fboard-resize-sw,
