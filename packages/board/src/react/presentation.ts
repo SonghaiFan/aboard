@@ -57,6 +57,12 @@ export function createPresentation(root: HTMLElement, world: HTMLElement, store:
     node.dataset.pocket = pocket ? "true" : "false";
     const muted = state.openStackId ? item.stackId !== state.openStackId : state.openFolderId ? item.folderId !== state.openFolderId && item.id !== state.openFolderId : false;
     node.dataset.muted = String(muted);
+    // A closed pile casts one shadow, from its largest sheet; upper sheets keep a contact shadow.
+    if (item.stackId && item.stackId !== state.openStackId) {
+      const members = state.document.items.filter(other => other.stackId === item.stackId);
+      const base = members.reduce((largest, other) => other.width * other.height > largest.width * largest.height ? other : largest, members[0]);
+      node.dataset.pile = base.id === item.id ? "base" : "upper";
+    } else delete node.dataset.pile;
     let layer = index * 10 + (isFolder(item) ? 9 : 0);
     if (pocket) layer = Math.max(0, state.document.items.findIndex(parent => parent.id === item.folderId)) * 10 + 1;
     if (item.folderId === state.openFolderId && state.openFolderId) layer += 2000;

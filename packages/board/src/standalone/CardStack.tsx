@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import { pileOrder, stackClipLeft } from "../core/containers.js";
+import { pileOrder, stackClipAnchor, stackClipKind } from "../core/containers.js";
 import { createPositionMotion, type PositionMotion } from "../motion/position.js";
 import { stackLayouts } from "./layouts.js";
 import { MotionSlot, useMotionSlots } from "./slots.js";
@@ -45,7 +45,7 @@ export function CardStack({ cards: given, open, defaultOpen = false, onOpenChang
     onKeyDown={event => { if (isOpen && event.key === "Escape") { event.preventDefault(); setOpen(false); } }}>
     <div ref={box} className="fboard-stack-box" role="group" aria-label={label}>
       {cards.map((card, index) => <MotionSlot key={card.id} id={card.id} register={register} width={card.width} height={card.height} zIndex={index + 1} inert={!isOpen}>{card.content}
-        {cards.length > 1 && index === cards.length - 1 && <button type="button" className="fboard-stack-badge" style={{ left: stackClipLeft(card) }} aria-expanded={isOpen} aria-label={`${isOpen ? "Close" : "Open"} stack of ${cards.length} cards`} onClick={() => setOpen(!isOpen)}><span className="fboard-clip-count">{cards.length}</span></button>}</MotionSlot>)}
+        {cards.length > 1 && index === cards.length - 1 && <button type="button" className="fboard-stack-badge" data-clip={stackClipKind(cards.length)} style={{ "--clip-anchor": `${stackClipAnchor(card)}px` } as CSSProperties} aria-expanded={isOpen} aria-label={`${isOpen ? "Close" : "Open"} stack of ${cards.length} cards`} onClick={() => setOpen(!isOpen)}><span className="fboard-clip-count">{cards.length}</span></button>}</MotionSlot>)}
       {!isOpen && cards.length > 0 && <div className="fboard-stack-hit" role="button" tabIndex={0} aria-expanded={false} aria-label={`Open ${label} of ${cards.length} cards`} onClick={() => setOpen(true)} onKeyDown={hit} />}
     </div>
   </div>;

@@ -405,7 +405,7 @@ const worldPoint = (pose: { x: number; y: number; rotation: number }, width: num
   const a = pose.rotation * Math.PI / 180, dx = lx - width / 2, dy = ly - height / 2;
   return { x: pose.x + width / 2 + dx * Math.cos(a) - dy * Math.sin(a), y: pose.y + height / 2 + dx * Math.sin(a) + dy * Math.cos(a) };
 };
-import { stackClipLeft, stackClipAnchor, STACK_CLIP, pileOrder, pileTilt, layoutBoard as pileLayout } from "../packages/board/src/core";
+import { stackClipAnchor, stackClipKind, pileOrder, pileTilt, layoutBoard as pileLayout } from "../packages/board/src/core";
 test("stacks pile largest underneath, every sheet pinned at one top-edge point, clip on that point", () => {
   assert.deepEqual(pileOrder([{ id: "s", width: 100, height: 80 }, { id: "l", width: 300, height: 200 }, { id: "m", width: 200, height: 150 }, { id: "m2", width: 150, height: 200 }]).map(card => card.id), ["l", "m", "m2", "s"]);
   const store = createBoardStore({ version: 1, items: [
@@ -424,6 +424,6 @@ test("stacks pile largest underneath, every sheet pinned at one top-edge point, 
   }
   assert.equal(layout.get("large")!.rotation, pileTilt("large", 2)); assert.ok(Math.abs(layout.get("large")!.rotation) <= 5);
   assert.ok(Math.abs(layout.get("small")!.rotation) <= 1.5, "top sheet stays nearly level");
-  assert.equal(stackClipLeft({ width: 120 }) + STACK_CLIP.width / 2, anchor, "clip centred on the pivot");
+  assert.deepEqual([2, 4, 5, 9].map(stackClipKind), ["paper", "paper", "binder", "binder"], "paperclip under five sheets, binder clip from five");
   assert.equal(stackClipAnchor({ width: 60 }), 30); assert.equal(stackClipAnchor({ width: 300 }), 72);
 });

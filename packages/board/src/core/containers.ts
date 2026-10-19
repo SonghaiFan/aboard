@@ -112,12 +112,13 @@ export const pullShouldDetach = (elapsed: number, dx: number, dy: number, zoom: 
 /** Largest first (painted underneath), smallest last (on top); stable for equal areas. */
 export const pileOrder = <T extends { width: number; height: number }>(items: readonly T[]) =>
   items.map((item, index) => ({ item, index })).sort((a, b) => b.item.width * b.item.height - a.item.width * a.item.height || a.index - b.index).map(entry => entry.item);
-/** Binder clip artwork size (px) and where its spine sits, measured from the clip's top. */
+/** Clip artwork: a paperclip for small piles, a binder clip from BINDER_CLIP_FROM sheets. `spine` is the gripped
+ * edge measured from the clip's top; the pile reserves the larger of the two above its pivot. */
+export const BINDER_CLIP_FROM = 5;
+export const stackClipKind = (count: number) => count >= BINDER_CLIP_FROM ? "binder" : "paper";
 export const STACK_CLIP = Object.freeze({ width: 30, height: 34, spine: 18 });
 /** Where the clip grips, measured along the top card's top edge from its left corner. */
 export const stackClipAnchor = (top: { width: number }) => Math.round(Math.max(30, Math.min(top.width - 24, top.width * .24)));
-/** Left offset of the clip inside the top card, so its centre sits on the anchor. */
-export const stackClipLeft = (top: { width: number }) => stackClipAnchor(top) - STACK_CLIP.width / 2;
 const hash = (id: string) => [...id].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 2166136261);
 /** Stable "random" tilt per sheet: within ±5° underneath, ±1.5° for the top sheet. */
 export const pileTilt = (id: string, depth: number) => ((hash(id) % 2001) / 1000 - 1) * (depth ? 5 : 1.5);

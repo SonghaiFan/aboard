@@ -1,5 +1,5 @@
-import { memo, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
-import { createBoardStore, stackClipLeft, type BoardCommit, type BoardDocument, type BoardItem, type BoardStore, type JsonValue } from "../core/index.js";
+import { memo, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentType, type CSSProperties, type ReactNode } from "react";
+import { createBoardStore, stackClipAnchor, stackClipKind, type BoardCommit, type BoardDocument, type BoardItem, type BoardStore, type JsonValue } from "../core/index.js";
 import { Context, SurfaceContext, useBoard } from "./context.js";
 export { useBoard, useBoardSnapshot } from "./context.js";
 import { FolderCard } from "./Containers.js";
@@ -16,7 +16,7 @@ export type ItemTypes = Record<string, ItemDefinition>;
 const Content = memo(function Content({ component: Component, item }: { component: ComponentType<ItemComponentProps>; item: BoardItem }) {
   return <Component item={item} />;
 });
-function Item({ item, definition, selected, controller, stackSize, clipLeft, expanded, preview }: { item: BoardItem; definition?: ItemDefinition; selected: boolean; controller: BoardController | null; stackSize: number; clipLeft?: number; expanded: boolean; preview: boolean }) {
+function Item({ item, definition, selected, controller, stackSize, clipAnchor, expanded, preview }: { item: BoardItem; definition?: ItemDefinition; selected: boolean; controller: BoardController | null; stackSize: number; clipAnchor?: number; expanded: boolean; preview: boolean }) {
   const node = useRef<HTMLDivElement>(null), backing = useRef<HTMLDivElement>(null);
   const board = useBoard();
   useLayoutEffect(() => {
@@ -46,7 +46,7 @@ function Item({ item, definition, selected, controller, stackSize, clipLeft, exp
       {(["n", "ne", "e", "se", "s", "sw", "w", "nw"] as const).map(direction => <button key={direction} type="button" className={`fboard-resize fboard-resize-${direction}`} data-resize={direction} aria-label={`Resize ${item.id} ${direction}`} title="Drag to resize; arrow keys adjust; Shift locks corner ratio" tabIndex={selected ? 0 : -1} />)}
     </div>}
     <button type="button" className="fboard-preview-close" hidden={!preview} aria-label="Close preview" title="Close preview" onClick={() => board.closePreview()}>×</button>
-    {stackSize > 1 && !preview && <button className="fboard-stack-badge" style={{ left: clipLeft }} aria-label={`${expanded ? "Close" : "Open"} stack of ${stackSize} cards`} aria-expanded={expanded} onClick={() => board.toggleStack(item.stackId!)}><span className="fboard-clip-count">{stackSize}</span></button>}
+    {stackSize > 1 && !preview && <button className="fboard-stack-badge" data-clip={stackClipKind(stackSize)} style={{ "--clip-anchor": `${clipAnchor ?? 34}px` } as CSSProperties} aria-label={`${expanded ? "Close" : "Open"} stack of ${stackSize} cards`} aria-expanded={expanded} onClick={() => board.toggleStack(item.stackId!)}><span className="fboard-clip-count">{stackSize}</span></button>}
   </div></>;
 }
 export interface BoardProps {
@@ -84,7 +84,7 @@ export function Board({ initialDocument, store: supplied, itemTypes, onCommit, c
             const members = item.stackId ? snapshot.document.items.filter(other => other.stackId === item.stackId) : [];
             return <Item key={item.id} item={item} definition={Object.hasOwn(itemTypes, item.type) ? itemTypes[item.type] : undefined}
               selected={snapshot.selectedIds.includes(item.id)} controller={controller} preview={snapshot.previewId === item.id}
-              stackSize={members.at(-1)?.id === item.id ? members.length : 0} clipLeft={members.length > 1 ? stackClipLeft(item) : undefined}
+              stackSize={members.at(-1)?.id === item.id ? members.length : 0} clipAnchor={members.length > 1 ? stackClipAnchor(item) : undefined}
               expanded={item.kind === "folder" ? snapshot.openFolderId === item.id : !!item.stackId && snapshot.openStackId === item.stackId} />;
           })}
         </div>
