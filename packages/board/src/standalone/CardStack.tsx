@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import { stackClipRight } from "../core/containers.js";
+import { pileOrder, stackClipLeft } from "../core/containers.js";
 import { createPositionMotion, type PositionMotion } from "../motion/position.js";
 import { stackLayouts } from "./layouts.js";
 import { MotionSlot, useMotionSlots } from "./slots.js";
@@ -8,7 +8,7 @@ import { prefersReducedMotion } from "./shared.js";
 export interface StackCardSpec { id: string; width: number; height: number; content: ReactNode }
 export interface CardStackProps {
   cards: readonly StackCardSpec[];
-  /** The last card is the top of the pile. */
+  /** Piled largest at the bottom, smallest on top (stable for equal sizes). */
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -21,10 +21,11 @@ export interface CardStackProps {
  * and rotations; open cards use its compact scatter grid; every card rides the board's
  * default spring (stiffness 400, damping 38).
  */
-export function CardStack({ cards, open, defaultOpen = false, onOpenChange, label = "Card stack", className = "", style }: CardStackProps) {
+export function CardStack({ cards: given, open, defaultOpen = false, onOpenChange, label = "Card stack", className = "", style }: CardStackProps) {
   const [inner, setInner] = useState(defaultOpen), isOpen = open ?? inner;
   const latest = useRef({ open, onOpenChange }); latest.current = { open, onOpenChange };
   const setOpen = useCallback((next: boolean) => { if (latest.current.open === undefined) setInner(next); latest.current.onOpenChange?.(next); }, []);
+  const cards = useMemo(() => pileOrder(given), [given]);
   const signature = cards.map(card => `${card.id}:${card.width}:${card.height}`).join("|");
   const layouts = useMemo(() => stackLayouts(cards), [signature]); // eslint-disable-line react-hooks/exhaustive-deps
   const layout = isOpen ? layouts.open : layouts.closed;
@@ -44,7 +45,7 @@ export function CardStack({ cards, open, defaultOpen = false, onOpenChange, labe
     onKeyDown={event => { if (isOpen && event.key === "Escape") { event.preventDefault(); setOpen(false); } }}>
     <div ref={box} className="fboard-stack-box" role="group" aria-label={label}>
       {cards.map((card, index) => <MotionSlot key={card.id} id={card.id} register={register} width={card.width} height={card.height} zIndex={index + 1} inert={!isOpen}>{card.content}
-        {cards.length > 1 && index === cards.length - 1 && <button type="button" className="fboard-stack-badge" style={{ right: stackClipRight(card, cards) }} aria-expanded={isOpen} aria-label={`${isOpen ? "Close" : "Open"} stack of ${cards.length} cards`} onClick={() => setOpen(!isOpen)}><span className="fboard-clip-count">{cards.length}</span></button>}</MotionSlot>)}
+        {cards.length > 1 && index === cards.length - 1 && <button type="button" className="fboard-stack-badge" style={{ left: stackClipLeft(card) }} aria-expanded={isOpen} aria-label={`${isOpen ? "Close" : "Open"} stack of ${cards.length} cards`} onClick={() => setOpen(!isOpen)}><span className="fboard-clip-count">{cards.length}</span></button>}</MotionSlot>)}
       {!isOpen && cards.length > 0 && <div className="fboard-stack-hit" role="button" tabIndex={0} aria-expanded={false} aria-label={`Open ${label} of ${cards.length} cards`} onClick={() => setOpen(true)} onKeyDown={hit} />}
     </div>
   </div>;

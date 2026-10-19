@@ -1,5 +1,5 @@
 import { createDocumentValidator, type BoardStoreOptions } from "./schema.js";
-import { boundsOf, isFolder, layoutBoard, normalizeStacks, stackScatterLayout, folderFanLayout } from "./containers.js";
+import { boundsOf, isFolder, layoutBoard, normalizeStacks, stackScatterLayout, folderFanLayout, pileOrder } from "./containers.js";
 import type { BoardCommit, BoardDocument, BoardItem, BoardSnapshot, JsonValue, Point } from "./types.js";
 
 export function createBoardStore(initial: BoardDocument, options: number | BoardStoreOptions = {}) {
@@ -225,6 +225,9 @@ export function createBoardStore(initial: BoardDocument, options: number | Board
         const members = items.filter(item => ids.includes(item.id) || item.stackId && existing.has(item.stackId));
         if (members.length < 2 || members.some(isFolder) || !sameFolder(members)) throw new Error("Stack requires two cards in the same folder");
         for (const item of members) { if (positions[item.id]) { item.x = positions[item.id].x; item.y = positions[item.id].y; } item.stackId = stackId; }
+        // Largest at the bottom, smallest on top: re-seat members in their own slots, stable for equal areas.
+        const slots = members.map(item => items.indexOf(item)).sort((a, b) => a - b);
+        pileOrder(members).forEach((item, index) => { items[slots[index]] = item; });
       });
       return stackId;
     },

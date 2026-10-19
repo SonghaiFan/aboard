@@ -74,14 +74,13 @@ export function layoutBoard(doc: BoardDocument, openFolderId: string | null, ope
   const layout = new Map(doc.items.map(item => [item.id, poseOf(item)]));
   const groups = new Map<string, BoardItem[]>();
   for (const item of doc.items) if (item.stackId) groups.set(item.stackId, [...(groups.get(item.stackId) ?? []), item]);
-  // Closed stacks retain originals in data; the pile is only a presentation.
+  // Closed stacks retain originals in data; the pile is only a presentation. Sheets align at the
+  // top-left; lower (larger) sheets peek out up-left by a few px with a slight alternating tilt.
   for (const items of groups.values()) {
     const bounds = boundsOf(items)!;
     items.forEach((item, index) => {
-      const depth = items.length - 1 - index;
-      layout.set(item.id, { x: bounds.x + bounds.width / 2 - item.width / 2 + Math.min(depth, 4) * 3,
-        y: bounds.y + bounds.height / 2 - item.height / 2 - Math.min(depth, 4) * 3,
-        rotation: depth ? (depth % 2 ? -1 : 1) * Math.min(depth * 2, 6) : 0, scale: 1 });
+      const depth = items.length - 1 - index, step = Math.min(depth, 4) * 2;
+      layout.set(item.id, { x: bounds.x - step, y: bounds.y - step, rotation: depthTilt(depth), scale: 1 });
     });
   }
   for (const folder of doc.items.filter(isFolder)) {
@@ -113,11 +112,10 @@ export function folderDropContains(point: Point, frame: Bounds): boolean {
     point.x > frame.x + 12 && point.x < frame.x + frame.width - 12 && point.y >= frame.y - Math.max(30, frame.height * .22) && point.y < frame.y + frame.height * .45;
 }
 export const pullShouldDetach = (elapsed: number, dx: number, dy: number, zoom: number) => elapsed > 800 || Math.hypot(dx, dy) > 500 / zoom;
-/**
- * Paperclip inset from the top card's right edge: inside the span every centred sheet shares,
- * a quarter of the way in, where the pile's small rotations move the top edges least.
- */
-export function stackClipRight(top: { width: number }, members: readonly { width: number }[]) {
-  const shared = Math.min(top.width, ...members.map(member => member.width));
-  return Math.round((top.width - shared) / 2 + Math.max(22, shared * .25));
-}
+/** Largest first (painted underneath), smallest last (on top); stable for equal areas. */
+export const pileOrder = <T extends { width: number; height: number }>(items: readonly T[]) =>
+  items.map((item, index) => ({ item, index })).sort((a, b) => b.item.width * b.item.height - a.item.width * a.item.height || a.index - b.index).map(entry => entry.item);
+/** Gentle alternating tilt for sheets under the top one, so a top-left aligned pile stays aligned. */
+export const depthTilt = (depth: number) => depth ? (depth % 2 ? -1 : 1) * Math.min(depth * .8, 2.4) : 0;
+/** Paperclip inset from the top card's left edge. Piles align at the top-left, so every sheet is under it. */
+export const stackClipLeft = (top: { width: number }) => Math.round(Math.max(22, top.width * .2));

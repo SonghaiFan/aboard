@@ -375,13 +375,13 @@ test("folder space is session navigation; stacks close before returning and empt
 
 import { stackLayouts, folderLayouts, STACK_PADDING, FOLDER_PADDING } from "../packages/board/src/standalone/layouts";
 const sized = (id: string, width: number, height: number) => ({ id, width, height });
-test("standalone stack: pile keeps the board's depth offsets; open scatter is gapped and starts at the padding", () => {
+test("standalone stack: top-left pile with the board's depth offsets; open scatter is gapped and starts at the padding", () => {
   const cards = [sized("a", 200, 150), sized("b", 160, 220), sized("c", 200, 150)];
   const { closed, open } = stackLayouts(cards), pad = STACK_PADDING;
-  assert.deepEqual(closed.size, { width: 200 + 2 * pad, height: 220 + 2 * pad });
-  assert.equal(closed.poses.get("c")!.rotation, 0);
-  assert.equal(closed.poses.get("b")!.rotation, -2); assert.equal(closed.poses.get("a")!.rotation, 4);
-  assert.equal(closed.poses.get("a")!.x - closed.poses.get("c")!.x, 6);
+  assert.deepEqual(closed.size, { width: pad + 8 + 200 + pad, height: pad + 8 + 220 + pad });
+  assert.equal(closed.poses.get("c")!.rotation, 0); assert.equal(closed.poses.get("c")!.x, pad + 8); assert.equal(closed.poses.get("c")!.y, pad + 8);
+  assert.equal(closed.poses.get("b")!.rotation, -.8); assert.equal(closed.poses.get("a")!.rotation, 1.6);
+  assert.equal(closed.poses.get("c")!.x - closed.poses.get("a")!.x, 4);
   const poses = cards.map(card => ({ ...open.poses.get(card.id)!, width: card.width, height: card.height }));
   assert.equal(Math.min(...poses.map(p => p.x)), pad); assert.equal(Math.min(...poses.map(p => p.y)), pad);
   assert.equal(open.size.width, Math.max(...poses.map(p => p.x + p.width)) + pad); assert.equal(open.size.height, Math.max(...poses.map(p => p.y + p.height)) + pad);
@@ -401,9 +401,21 @@ test("standalone folder: pocketed cards sit in the shell; the fan opens above it
   }
   const empty = folderLayouts([], shell); assert.deepEqual(empty.open.size, empty.closed.size);
 });
-import { stackClipRight } from "../packages/board/src/core";
-test("stack paperclip sits inside the span shared by every sheet", () => {
-  assert.equal(stackClipRight({ width: 210 }, [{ width: 210 }, { width: 210 }]), 53);
-  assert.equal(stackClipRight({ width: 300 }, [{ width: 300 }, { width: 160 }]), 110);
-  assert.equal(stackClipRight({ width: 60 }, [{ width: 60 }]), 22);
+import { stackClipLeft, pileOrder, layoutBoard as pileLayout } from "../packages/board/src/core";
+test("stacks pile largest at the bottom, align top-left, and clip near the top-left", () => {
+  assert.deepEqual(pileOrder([{ id: "s", width: 100, height: 80 }, { id: "l", width: 300, height: 200 }, { id: "m", width: 200, height: 150 }, { id: "m2", width: 150, height: 200 }]).map(card => card.id), ["l", "m", "m2", "s"]);
+  const store = createBoardStore({ version: 1, items: [
+    { id: "small", type: "card", x: 10, y: 40, width: 120, height: 90, data: null },
+    { id: "large", type: "card", x: 30, y: 20, width: 320, height: 220, data: null },
+    { id: "loose", type: "card", x: 900, y: 0, width: 100, height: 100, data: null },
+  ] });
+  store.stack(["small", "large"]);
+  const doc = store.getSnapshot().document;
+  assert.deepEqual(doc.items.map(item => item.id), ["large", "small", "loose"], "largest re-seated underneath, others untouched");
+  const layout = pileLayout(doc, null, null);
+  assert.deepEqual([layout.get("small")!.x, layout.get("small")!.y, layout.get("small")!.rotation], [10, 20, 0], "top sheet at the pile's top-left");
+  assert.deepEqual([layout.get("large")!.x, layout.get("large")!.y], [8, 18], "lower sheet peeks out up-left");
+  assert.ok(Math.abs(layout.get("large")!.rotation) <= 2.4);
+  assert.equal(stackClipLeft({ width: 210 }), 42);
+  assert.equal(stackClipLeft({ width: 60 }), 22);
 });

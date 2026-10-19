@@ -1,4 +1,4 @@
-import { boundsOf, folderFanLayout, folderPocket, stackScatterLayout, type Bounds, type Pose } from "../core/containers.js";
+import { boundsOf, depthTilt, folderFanLayout, folderPocket, stackScatterLayout, type Bounds, type Pose } from "../core/containers.js";
 import type { BoardItem } from "../core/types.js";
 
 export interface CardSize { id: string; width: number; height: number }
@@ -7,21 +7,20 @@ export const STACK_PADDING = 14, FOLDER_PADDING = 18;
 const asItem = (card: CardSize, x = 0, y = 0): BoardItem => ({ id: card.id, type: "card", x, y, width: card.width, height: card.height, data: null });
 const none: Bounds = { x: 0, y: 0, width: 0, height: 0 };
 
-/** Closed pile and open scatter use the board's pile offsets and `stackScatterLayout`, in box coordinates. */
+/** Closed pile (top-left aligned, as on the board) and open scatter (`stackScatterLayout`), in box coordinates. Pass cards in pile order. */
 export function stackLayouts(cards: readonly CardSize[]): { closed: MotionLayout; open: MotionLayout } {
-  const pad = STACK_PADDING, width = Math.max(0, ...cards.map(card => card.width)), height = Math.max(0, ...cards.map(card => card.height));
+  const pad = STACK_PADDING, origin = pad + 8, width = Math.max(0, ...cards.map(card => card.width)), height = Math.max(0, ...cards.map(card => card.height));
   const closed = new Map<string, Pose>();
   cards.forEach((card, index) => {
-    const depth = cards.length - 1 - index;
-    closed.set(card.id, { x: pad + width / 2 - card.width / 2 + Math.min(depth, 4) * 3, y: pad + height / 2 - card.height / 2 - Math.min(depth, 4) * 3,
-      rotation: depth ? (depth % 2 ? -1 : 1) * Math.min(depth * 2, 6) : 0, scale: 1 });
+    const depth = cards.length - 1 - index, step = Math.min(depth, 4) * 2;
+    closed.set(card.id, { x: origin - step, y: origin - step, rotation: depthTilt(depth), scale: 1 });
   });
   const scatter = stackScatterLayout(cards.map(card => { const pose = closed.get(card.id)!; return asItem(card, pose.x, pose.y); }));
   const placed = cards.map(card => ({ ...scatter.get(card.id)!, width: card.width, height: card.height }));
   const bounds = boundsOf(placed) ?? none, open = new Map<string, Pose>();
   for (const card of cards) { const pose = scatter.get(card.id)!; open.set(card.id, { ...pose, x: pose.x - bounds.x + pad, y: pose.y - bounds.y + pad }); }
   return {
-    closed: { size: { width: width + 2 * pad, height: height + 2 * pad }, poses: closed, shell: { x: 0, y: 0 } },
+    closed: { size: { width: origin + width + pad, height: origin + height + pad }, poses: closed, shell: { x: 0, y: 0 } },
     open: { size: { width: bounds.width + 2 * pad, height: bounds.height + 2 * pad }, poses: open, shell: { x: 0, y: 0 } },
   };
 }
