@@ -15,7 +15,7 @@ export interface ExpandableCardProps {
   image?: { naturalWidth: number; naturalHeight: number };
   /** `custom` only: the expanded size. Defaults to the preview aspect ratio, fitted to the window. */
   fullSize?: { width: number; height: number };
-  /** Preview corner radius. Defaults to 16 (document, custom) and 0 (image). */
+  /** Corner radius in px. Defaults to the theme token `--board-card-radius`. */
   radius?: number;
   expanded?: boolean;
   defaultExpanded?: boolean;
@@ -44,7 +44,7 @@ export function ExpandableCard(props: ExpandableCardProps) {
   const setExpanded = useCallback((next: boolean) => { if (latest.current.expanded === undefined) setInner(next); latest.current.onExpandedChange?.(next); }, []);
   const root = useRef<HTMLDivElement>(null), layer = useRef<HTMLDivElement>(null), card = useRef<HTMLDivElement>(null), page = useRef<HTMLDivElement>(null);
   const media = useRef<HTMLDivElement>(null), extrasNode = useRef<HTMLDivElement>(null), close = useRef<HTMLButtonElement>(null), flight = useRef<Flight | null>(null);
-  const radius = () => latest.current.radius ?? (latest.current.variant === "image" ? 0 : 16);
+  const radius = () => latest.current.radius ?? (root.current ? parseFloat(getComputedStyle(root.current).getPropertyValue("--board-card-radius")) || 0 : 0);
 
   // One typeset page, projected at different scales. Never reflow at card width.
   const project = (cardWidth: number) => {
@@ -60,10 +60,10 @@ export function ExpandableCard(props: ExpandableCardProps) {
     const p = latest.current, viewport = { width: window.innerWidth, height: window.innerHeight };
     if (p.variant === "custom") {
       const w = p.fullSize?.width ?? Math.min(760, viewport.width - 44, (viewport.height - 88) * p.width / p.height), h = p.fullSize?.height ?? w * p.height / p.width;
-      return { x: (viewport.width - w) / 2, y: (viewport.height - h) / 2, width: w, height: h, rotation: 0, radius: 16, reveal: 1, scroll: 0 };
+      return { x: (viewport.width - w) / 2, y: (viewport.height - h) / 2, width: w, height: h, rotation: 0, radius: radius(), reveal: 1, scroll: 0 };
     }
     const item: BoardItem = { id: "card", type: p.variant === "image" ? "image" : "text", x: 0, y: 0, width: p.width, height: p.height, data: { naturalWidth: p.image?.naturalWidth ?? p.width, naturalHeight: p.image?.naturalHeight ?? p.height } };
-    return fullViewTarget(item, viewport);
+    return { ...fullViewTarget(item, viewport), radius: radius() };
   };
   const paint = (pose: PresentationPose) => {
     const l = layer.current, c = card.current; if (!l || !c) return;
@@ -141,7 +141,7 @@ export function ExpandableCard(props: ExpandableCardProps) {
   };
   const body = typeof children === "function" ? children({ expanded }) : children;
   return <div ref={root} className={`fboard-standalone fboard-xcard ${className}`} data-variant={variant} data-expanded={expanded || undefined}
-    style={{ width, height, "--fboard-radius": `${props.radius ?? (variant === "image" ? 0 : 16)}px`, ...style } as CSSProperties}>
+    style={{ width, height, ...(props.radius === undefined ? {} : { "--fboard-radius": `${props.radius}px` }), ...style } as CSSProperties}>
     <div ref={layer} className="fboard-xcard-layer" onPointerDown={event => { if (event.target === event.currentTarget && expanded) setExpanded(false); }}>
       <div ref={card} className="fboard-xcard-card" role={expanded ? "dialog" : trigger === "none" ? "group" : "button"} aria-modal={expanded || undefined}
         aria-expanded={expanded || trigger === "none" ? undefined : false} aria-label={label} tabIndex={expanded || trigger === "none" ? -1 : 0}

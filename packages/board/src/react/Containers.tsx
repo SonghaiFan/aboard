@@ -26,7 +26,6 @@ export function ContainerControls({ inline = false }: { inline?: boolean }) {
   return <div className={inline ? "fboard-container-inline" : "fboard-container-controls"} aria-label="Container controls">
     {(state.openStackId || state.openFolderId) && <ActionButton icon="back" onClick={() => board.back()} label={state.openStackId ? "Close stack" : state.spaceFolderId ? "Back to board" : "Close folder"} />}
     {!state.spaceFolderId && (state.openFolderId || selected.length === 1 && isFolder(selected[0])) && <ActionButton icon="space" label="Open as space" onClick={() => board.enterFolder(state.openFolderId ?? selected[0].id)} />}
-    {selected.some(item => !isFolder(item) && item.type !== "text") && <ActionButton icon="corners" onClick={() => board.toggleCorners(selected.filter(item => !isFolder(item) && item.type !== "text").map(item => item.id))} label="Round / sharp corners" />}
     {canStack && <ActionButton icon="stack" onClick={() => board.stack([...state.selectedIds])} label="Stack selected" />}
     {selected.length > 1 && selected.every(item => !isFolder(item) && !item.folderId) && <ActionButton icon="folder" onClick={() => board.createFolder([...state.selectedIds])} label="Folder from selection" />}
     {stack && <ActionButton icon="unstack" onClick={() => board.unstack(stack)} label="Unstack" />}

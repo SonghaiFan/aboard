@@ -87,13 +87,10 @@ spring finishes, then restores the embedded viewport. Resize retargets the same
 geometry. Escape ends editing first, then returns to the board; the round close
 button also returns. Unmount releases the top layer and page scroll lock.
 
-`BoardItem.radiusKind` follows the legacy modes: 0 sharp, 1 rounded (16px).
-Missing values default to sharp for images and rounded for other cards.
-`store.toggleCorners(ids)` and optional `ContainerControls` apply a single
-undoable, persisted transaction. Image wrappers and the original img inherit
-the shell's clipping. Text lands at a 16px screen-space radius; images land at
-0px, then return to their own corner mode. Radius is an independent spring
-channel, never inferred from card size.
+Corner radius is a theme decision, not a per-card one: every card uses the
+`--board-card-radius` token (default 16px), and the full view keeps it. The old
+`BoardItem.radiusKind` field is ignored but still validated so older boards load.
+Radius is an independent spring channel, never inferred from card size.
 
 Full-view motion operates in screen space. It converts the painted centre-origin
 canvas pose (including camera zoom and stack scale/rotation) to a top-left

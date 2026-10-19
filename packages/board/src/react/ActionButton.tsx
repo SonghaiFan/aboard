@@ -6,7 +6,6 @@ const paths = {
   grid: 'M3 3h6v6H3z M15 3h6v6h-6z M3 15h6v6H3z M15 15h6v6h-6z',
   delete: 'M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',
   back: 'M14 5l-7 7 7 7',
-  corners: 'M4 10V4h6 M14 4h6v6 M20 14v6h-6 M10 20H4v-6',
   stack: 'M3 7l9-4 9 4-9 4z M3 12l9 4 9-4 M3 17l9 4 9-4',
   unstack: 'M3 3h8v8H3z M13 13h8v8h-8z M16 3l5 5 M21 3l-5 5',
   folder: 'M3 7V4h7l3 3h8v13H3z',

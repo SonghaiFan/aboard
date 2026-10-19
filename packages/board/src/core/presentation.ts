@@ -6,9 +6,6 @@ export interface PresentationPose extends Point {
   width: number; height: number; rotation: number; radius: number; reveal: number; scroll: number;
 }
 export interface PresentationViewport { width: number; height: number }
-export function cardRadius(item: BoardItem) {
-  return item.radiusKind === 0 || item.radiusKind === undefined && item.type === "image" ? 0 : 16;
-}
 export const DOCUMENT_SIZE = Object.freeze({ width: 210, height: 297 });
 
 /** Fit the fixed document paper geometry; image lead retains the legacy no-upscaling rule. */

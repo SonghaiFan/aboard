@@ -2,7 +2,7 @@ import { boundsOf, isFolder, layoutBoard, folderFanLayout, poseOf, type BoardIte
 import { createPositionMotion, type PositionMotion } from "../motion/position.js";
 import { containerSpring } from "../motion/spring.js";
 
-import { cardRadius, fullViewTarget, screenCardPose, type PresentationPose } from "../core/presentation.js";
+import { fullViewTarget, screenCardPose, type PresentationPose } from "../core/presentation.js";
 import { createPresentationMotion } from "../motion/presentation.js";
 
 /** Flat retained hosts: membership never reparents a React-owned node. */
@@ -12,6 +12,8 @@ export function createPresentation(root: HTMLElement, world: HTMLElement, store:
   const backings = new Map<string, HTMLElement>();
   let flight: { id: string; opening: boolean; motion: ReturnType<typeof createPresentationMotion>; target: PresentationPose; sourceScale: number; closingExtent: number } | null = null;
   let origin = { x: 0, y: 0 }, previousOverflow = "";
+  /** Corner radius is a theme token, read once per flight. */
+  const themeRadius = () => parseFloat(getComputedStyle(root).getPropertyValue("--board-card-radius")) || 0;
   const cameraListeners = new Set<() => void>();
   let cameraSnapshot: Camera = Object.freeze({ x: 0, y: 0, zoom: 1 });
   const camera: Camera = { x: 0, y: 0, zoom: 1 };
@@ -79,7 +81,7 @@ export function createPresentation(root: HTMLElement, world: HTMLElement, store:
     const id = flight.id, node = nodes.get(id), item = store.getSnapshot().document.items.find(item => item.id === id);
     flight.motion.dispose(); flight = null;
     if (node) {
-      node.style.transformOrigin = ""; delete node.dataset.presenting;
+      node.style.transformOrigin = ""; node.style.removeProperty("border-radius"); delete node.dataset.presenting;
       node.style.removeProperty("--board-preview-reveal");
       for (const name of ["--board-image-height", "--board-reading-padding", "--board-reading-title", "--board-reading-body", "--board-reading-line", "--board-close-left", "--board-close-top", "--board-close-rotation", "--board-image-radius", "--board-image-inset"]) node.style.removeProperty(name);
       node.querySelector<HTMLElement>(".fboard-text-card")?.style.removeProperty("overflow");
@@ -188,7 +190,7 @@ export function createPresentation(root: HTMLElement, world: HTMLElement, store:
     if (!flight) {
       const pose = motions.get(item.id)?.read(), node = nodes.get(item.id); if (!pose || !node) return;
       origin = sourceOrigin();
-      const anchor = screenCardPose(pose, cardRadius(item), camera, origin);
+      const anchor = screenCardPose(pose, themeRadius(), camera, origin);
       anchor.scroll = 0;
       previousOverflow = document.documentElement.style.overflow;
       document.documentElement.style.overflow = "hidden";
@@ -198,7 +200,7 @@ export function createPresentation(root: HTMLElement, world: HTMLElement, store:
       flight = { id: item.id, opening, motion: createPresentationMotion(anchor, pose => paintFullView(item.id, pose)), target: anchor, sourceScale: anchor.width / item.width, closingExtent: 0 };
       for (const content of node.querySelectorAll<HTMLElement>(".fboard-text-content,.fboard-image-caption,.fboard-image-note,.fboard-image-info")) readingObserver.observe(content);
     }
-    const target = opening ? fullViewTarget(item, viewport()) : screenCardPose(geometry(item), cardRadius(item), camera, sourceOrigin());
+    const target = opening ? { ...fullViewTarget(item, viewport()), radius: themeRadius() } : screenCardPose(geometry(item), themeRadius(), camera, sourceOrigin());
     // Editing commits must not restart or slow the presentation spring.
     if (retarget && flight.opening === opening && JSON.stringify({ ...target, scroll: 0 }) === JSON.stringify({ ...flight.target, scroll: 0 })) return;
     const wasOpen = root.dataset.presentationPhase === "open";
@@ -347,7 +349,6 @@ export function createPresentation(root: HTMLElement, world: HTMLElement, store:
         const transform = `translate3d(${pose.x}px, ${pose.y}px, 0) rotate(${pose.rotation}deg) scale(${pose.scale})`;
         node.style.width = `${pose.width}px`; node.style.height = `${pose.height}px`;
         const current = store.getSnapshot().document.items.find(item => item.id === id) ?? item;
-        node.style.borderRadius = `${cardRadius(current)}px`;
         projectDocument(node, pose.width, current);
         node.style.transform = transform; if (backing) backing.style.transform = transform;
       }); motions.set(id, motion);

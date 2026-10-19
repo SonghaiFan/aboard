@@ -87,7 +87,6 @@ export function createBoardStore(initial: BoardDocument, options: number | Board
         item.data = { ...item.data, ...patch };
       }, editingId === id ? editSession : undefined);
     },
-    toggleCorners(ids: string[]) { edit("Change corners", items => { for (const item of movingItems(items, ids)) item.radiusKind = item.radiusKind === 0 || item.radiusKind === undefined && item.type === "image" ? 1 : 0; }); },
     insert(items: BoardItem[]) { edit("Import items", current => { current.push(...structuredClone(items)); }); },
     /** Host supplies type/data; point is the world-space centre of the new item. */
     create(template: Omit<BoardItem, "id" | "x" | "y" | "folderId" | "stackId">, point: Point) {

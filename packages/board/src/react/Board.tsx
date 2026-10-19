@@ -29,7 +29,7 @@ function Item({ item, definition, selected, controller, stackSize, clipRight, ex
   }, [preview]);
   return <>
     {item.kind === "folder" && !definition && <div ref={backing} className="fboard-folder-backing" aria-hidden="true" style={{ width: item.width, height: item.height }}><div className="fboard-folder-back" /></div>}
-    <div ref={node} className={`fboard-item${item.kind === "folder" ? " fboard-folder" : ""}`} data-corners={item.radiusKind === 0 || item.radiusKind === undefined && item.type === "image" ? "sharp" : "round"} data-board-item={item.id} data-selected={selected || undefined} data-preview={preview || undefined}
+    <div ref={node} className={`fboard-item${item.kind === "folder" ? " fboard-folder" : ""}`} data-board-item={item.id} data-selected={selected || undefined} data-preview={preview || undefined}
     tabIndex={0} onFocus={event => { if (event.target === event.currentTarget) board.select(item.id); }}
     onKeyDown={event => {
       if (preview && event.key === "Tab") {

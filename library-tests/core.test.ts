@@ -218,16 +218,11 @@ test("rich fields store Markdown and lossless state together in one board undo s
   store.endEditing(); store.undo(); assert.deepEqual(store.getSnapshot().document, doc);
 });
 
-test("corner modes persist atomically and undo restores legacy defaults", () => {
-  const doc = fixture(); doc.items[1].type = "image";
-  const store = createBoardStore(doc);
-  store.toggleCorners(["a", "b"]);
-  assert.deepEqual(store.getSnapshot().document.items.map(item => item.radiusKind), [0, 1]);
-  assert.deepEqual(validateDocument(JSON.parse(JSON.stringify(store.getSnapshot().document))).items.map(item => item.radiusKind), [0, 1]);
-  store.undo(); assert.deepEqual(store.getSnapshot().document, doc);
-  assert.throws(() => store.toggleCorners(["a", "missing"]));
-  assert.deepEqual(store.getSnapshot().document, doc);
+test("legacy radiusKind still validates; corners come from the theme, not the document", () => {
+  const doc = fixture(); doc.items[0].radiusKind = 0; doc.items[1].radiusKind = 1;
+  assert.deepEqual(validateDocument(JSON.parse(JSON.stringify(doc))).items.map(item => item.radiusKind), [0, 1]);
   assert.throws(() => validateDocument({ ...doc, items: [{ ...doc.items[0], radiusKind: 2 }] }));
+  assert.equal("toggleCorners" in createBoardStore(doc), false);
 });
 
 import { fullViewTarget, screenCardPose } from "../packages/board/src/core/presentation";

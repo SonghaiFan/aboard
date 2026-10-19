@@ -5,7 +5,7 @@ export interface BoardItem<D extends JsonValue = JsonValue> extends Point {
   type: string;
   width: number;
   height: number;
-  /** 0: sharp, 1: rounded (the legacy corner modes). */
+  /** @deprecated Ignored. Corner radius comes from the theme (`--board-card-radius`); kept so older boards load. */
   radiusKind?: 0 | 1;
   data: D;
   /** Folder geometry is world-space; children store folder-relative coordinates. */
