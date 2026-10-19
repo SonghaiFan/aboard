@@ -45,7 +45,7 @@ function Item({ item, definition, selected, controller, stackSize, expanded, pre
       {(["n", "ne", "e", "se", "s", "sw", "w", "nw"] as const).map(direction => <button key={direction} type="button" className={`fboard-resize fboard-resize-${direction}`} data-resize={direction} aria-label={`Resize ${item.id} ${direction}`} title="Drag to resize; arrow keys adjust; Shift locks corner ratio" tabIndex={selected ? 0 : -1} />)}
     </div>}
     <button type="button" className="fboard-preview-close" hidden={!preview} aria-label="Close preview" title="Close preview" onClick={() => board.closePreview()}>×</button>
-    {stackSize > 1 && !preview && <button className="fboard-stack-badge" aria-label={`${expanded ? "Close" : "Open"} stack of ${stackSize} cards`} aria-expanded={expanded} onClick={() => board.toggleStack(item.stackId!)}>▤ {stackSize}</button>}
+    {stackSize > 1 && !preview && <button className="fboard-stack-badge" aria-label={`${expanded ? "Close" : "Open"} stack of ${stackSize} cards`} aria-expanded={expanded} onClick={() => board.toggleStack(item.stackId!)}><span className="fboard-clip-count">{stackSize}</span></button>}
   </div></>;
 }
 export interface BoardProps {
