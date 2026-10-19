@@ -211,3 +211,11 @@ same springs and layouts. See [Standalone components](../../docs/react-library-s
 <ImageStack images={images} />
 <CardFolder title="Notes" cards={cards} />
 ```
+
+## Elevation
+
+Surfaces are borderless. Depth comes from five shadow tokens, which hover, select, drag and
+open move between: `--board-shadow-0` (pocketed), `-1` (rest), `-2` (hover), `-3` (selected
+or focused) and `-4` (lifted while dragging), plus `--board-shadow-float` for controls. CSS
+animates only `box-shadow`; position stays with the spring motion. Override the tokens on
+`.fboard` or on a standalone component to retune them.

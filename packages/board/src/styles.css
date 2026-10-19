@@ -252,3 +252,52 @@
 .fboard-stack-badge:hover { filter: drop-shadow(.4px 1.2px .6px rgba(0, 0, 0, .36)) drop-shadow(1.5px 5px 5px rgba(0, 0, 0, .16)) brightness(1.06); }
 .fboard-stack-badge:focus-visible { outline: 1.5px solid var(--board-accent); outline-offset: 3px; }
 .fboard-clip-count { position: absolute; left: calc(100% + 3px); top: 0; font: 500 10px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .02em; color: var(--board-muted); }
+
+/* ---- Borderless elevation ----
+   Surfaces have no strokes. Hierarchy comes from layered shadows (a contact shadow plus a soft
+   ambient one) and their transitions. Transforms belong to the spring motion; CSS only animates
+   shadow, so the two never fight. Override the --board-shadow-* tokens to retune. */
+.fboard, .fboard-standalone {
+  --board-shadow-0: 0 0 0 .5px rgb(0 0 0 / .05), 0 1px 1px rgb(0 0 0 / .03);
+  --board-shadow-1: 0 0 0 .5px rgb(0 0 0 / .045), 0 1px 1px rgb(0 0 0 / .04), 0 2px 5px -1px rgb(0 0 0 / .06), 0 8px 18px -8px rgb(0 0 0 / .1);
+  --board-shadow-2: 0 0 0 .5px rgb(0 0 0 / .04), 0 1px 2px rgb(0 0 0 / .05), 0 5px 10px -3px rgb(0 0 0 / .08), 0 16px 30px -12px rgb(0 0 0 / .16);
+  --board-shadow-3: 0 0 0 .5px rgb(0 0 0 / .04), 0 2px 3px rgb(0 0 0 / .06), 0 8px 16px -4px rgb(0 0 0 / .1), 0 22px 40px -14px rgb(0 0 0 / .2);
+  --board-shadow-4: 0 0 0 .5px rgb(0 0 0 / .03), 0 4px 8px -2px rgb(0 0 0 / .08), 0 16px 28px -8px rgb(0 0 0 / .14), 0 36px 64px -20px rgb(0 0 0 / .26);
+  --board-shadow-float: 0 0 0 .5px rgb(0 0 0 / .05), 0 2px 4px rgb(0 0 0 / .05), 0 10px 28px -6px rgb(0 0 0 / .16);
+  --board-ease-lift: cubic-bezier(.2, .8, .2, 1);
+}
+/* Cards: one elevation per state. Folders and pocketed cards have their own depth. */
+.fboard-item { transition: opacity 150ms ease, box-shadow 260ms var(--board-ease-lift); }
+.fboard-item:not(.fboard-folder) { box-shadow: var(--board-shadow-1); }
+.fboard-item[data-pocket="true"] { box-shadow: var(--board-shadow-0); }
+@media (hover: hover) { .fboard-item:not(.fboard-folder):not([data-pocket="true"]):hover { box-shadow: var(--board-shadow-2); } }
+.fboard-item:not(.fboard-folder)[data-selected], .fboard-item:not(.fboard-folder):focus-visible { outline: none; box-shadow: var(--board-shadow-3); }
+.fboard-viewport[data-gesture="move"] .fboard-item[data-selected]:not(.fboard-folder) { box-shadow: var(--board-shadow-4); transition-duration: 150ms, 140ms; }
+.fboard-item.fboard-folder[data-selected], .fboard-item.fboard-folder:focus-visible { outline: none; }
+.fboard-item.fboard-folder[data-selected] .fboard-folder-lid, .fboard-item.fboard-folder:focus-visible .fboard-folder-lid { box-shadow: var(--board-shadow-3); }
+.fboard-item[data-presenting] { box-shadow: none; }
+.fboard-item[data-drop-target="true"] { outline: none; }
+.fboard-item[data-drop-target="true"] .fboard-folder-lid { box-shadow: var(--board-shadow-4); }
+/* Strokes removed from every surface. */
+.fboard-text-card, .fboard-item[data-presenting] .fboard-text-card, .fboard-unknown, .fboard-xcard-card, .fboard-xcard-card[data-presenting] { border: 0; }
+.fboard-folder-lid { border: 0; box-shadow: var(--board-shadow-1); transition: box-shadow 260ms var(--board-ease-lift); }
+@media (hover: hover) { .fboard-item.fboard-folder:hover .fboard-folder-lid, .fboard-folder-front:hover .fboard-folder-lid { box-shadow: var(--board-shadow-2); } }
+.fboard-folder-back { box-shadow: var(--board-shadow-0); }
+.fboard-rich-text pre, .fboard-rich-text .fboard-code-block { border: 0; background: color-mix(in srgb, var(--board-ink) 4.5%, transparent); }
+.fboard-rich-text blockquote { border-left: 0; box-shadow: inset 2px 0 0 color-mix(in srgb, var(--board-ink) 14%, transparent); }
+.fboard-marquee { border: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--board-accent) 45%, transparent); background: color-mix(in srgb, var(--board-accent) 7%, transparent); }
+/* Floating chrome sits above the cards. */
+.fboard-camera-controls, .fboard-object-actions, .fboard-delete-options, .fboard-context-menu, .fboard-container-controls,
+.fboard-preview-close, .fboard-image-import button, .fboard-add-control, .fboard-object-controls .fboard-add-control, .fboard-xcard-close, .fboard-image-tools {
+  border: 0; box-shadow: var(--board-shadow-float);
+}
+.fboard-context-menu { box-shadow: var(--board-shadow-4); }
+/* Standalone: same states on the expandable card. */
+.fboard-xcard-card { box-shadow: var(--board-shadow-1); transition: box-shadow 260ms var(--board-ease-lift); }
+@media (hover: hover) { .fboard-xcard-card:not([data-presenting]):hover { box-shadow: var(--board-shadow-2); } }
+.fboard-xcard-card:not([data-presenting]):active { box-shadow: var(--board-shadow-0); transition-duration: 90ms; }
+.fboard-xcard-card:focus-visible { outline: none; box-shadow: var(--board-shadow-3); }
+.fboard-xcard-card[data-presenting] { box-shadow: 0 0 0 .5px rgb(0 0 0 / calc(.05 * (1 - var(--fboard-reveal, 0)))), 0 30px 70px -24px rgb(0 0 0 / calc(.28 * (1 - var(--fboard-reveal, 0)))); }
+.fboard-xcard[data-variant="image"] .fboard-xcard-card[data-presenting] { box-shadow: none; }
+.fboard-xcard[data-variant="image"] .fboard-xcard-card[data-presenting] .fboard-xcard-media { box-shadow: 0 30px 70px -24px rgb(0 0 0 / .28); }
+@media (prefers-reduced-motion: reduce) { .fboard-item, .fboard-folder-lid, .fboard-xcard-card { transition: none; } }
