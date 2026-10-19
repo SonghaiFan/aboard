@@ -56,16 +56,6 @@ function Glyph({ name }: { name: keyof typeof glyph }) {
 function Tool({ icon, label, onClick, disabled, children }: { icon: keyof typeof glyph; label: string; onClick: () => void; disabled?: boolean; children?: ReactNode }) {
   return <button type="button" className="wb-tool" onClick={onClick} disabled={disabled} aria-label={label} title={label}><Glyph name={icon} />{children ?? <span>{label}</span>}</button>;
 }
-/** The dot grid follows the camera; it lives behind the viewport inside the board. */
-function DotGrid() {
-  const camera = useBoardCamera(), node = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!camera || !node.current) return;
-    const paint = () => { const { x, y, zoom } = camera.getCamera(), style = node.current!.style; style.setProperty("--gx", `${x}px`); style.setProperty("--gy", `${y}px`); style.setProperty("--gz", String(zoom)); };
-    paint(); return camera.subscribeCamera(paint);
-  }, [camera]);
-  return <div ref={node} className="wb-grid" aria-hidden="true" />;
-}
 function Chrome({ status, notify, theme, setTheme }: { status: string; notify: (message: string) => void; theme: Theme; setTheme: (theme: Theme) => void }) {
   const board = useBoard(), state = useBoardSnapshot(), camera = useBoardCamera(), file = useRef<HTMLInputElement>(null);
   const stickies = state.document.items.filter(item => state.selectedIds.includes(item.id) && item.type === "sticky");
@@ -88,7 +78,6 @@ function Chrome({ status, notify, theme, setTheme }: { status: string; notify: (
   };
   const clear = () => { if (confirm("Clear this board? Export a backup first if you want to keep it.")) { board.load({ version: 1, items: [] }); notify("Board cleared"); } };
   return <>
-    <DotGrid />
     <header className="wb-top">
       <a className="wb-brand wb-glass" href="/" aria-label="Franklin — free online whiteboard"><span className="wb-logo" role="img" aria-label="Franklin" /></a>
       <div className="wb-glass wb-actions" role="toolbar" aria-label="Board">

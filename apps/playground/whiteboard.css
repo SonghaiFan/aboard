@@ -5,7 +5,7 @@
 }
 .wb[data-theme="macaron"] {
   --wb-bg: radial-gradient(55% 50% at 10% 8%, #ffdce7 0, transparent 62%), radial-gradient(50% 45% at 92% 6%, #ddd3fb 0, transparent 62%), radial-gradient(55% 50% at 86% 96%, #c8eedc 0, transparent 62%), radial-gradient(50% 45% at 6% 94%, #cde8fb 0, transparent 62%), #fffaf7;
-  --dot: rgba(140, 120, 190, .28); --dot-size: 26px;
+ 
   --glass: rgba(255, 255, 255, .55); --glass-line: rgba(255, 255, 255, .8); --glass-shadow: 0 10px 40px rgba(130, 110, 180, .16), 0 1px 0 rgba(255, 255, 255, .7) inset; --blur: blur(22px) saturate(1.7);
   --r-bar: 22px; --r-btn: 19px; --r-dock: 28px; --r-card: 18px; --hover: rgba(154, 134, 227, .16); --divider: rgba(61, 56, 82, .14);
   --card-line: rgba(255, 255, 255, .7); --card-shadow: 0 6px 20px rgba(120, 100, 170, .14), 0 1px 0 rgba(255, 255, 255, .6) inset; --doc-bg: rgba(255, 255, 255, .86);
@@ -16,7 +16,7 @@
   --board-paper: transparent; --board-surface: #fafbfb; --board-ink: #1b1d1f; --board-muted: #868c91; --board-line: #d2d6d9; --board-accent: #1b1d1f; --board-guide: #1b1d1f; --board-radius: 3px;
 }
 .wb[data-theme="mono"] {
-  --wb-bg: #eceeef; --dot: #bcc1c5; --dot-size: 24px;
+  --wb-bg: #eceeef;
   --glass: rgba(250, 251, 251, .94); --glass-line: #d2d6d9; --glass-shadow: none; --blur: none;
   --r-bar: 4px; --r-btn: 3px; --r-dock: 4px; --r-card: 3px; --hover: rgba(27, 29, 31, .07); --divider: #d2d6d9;
   --card-line: #d2d6d9; --card-shadow: none; --doc-bg: #fafbfb;
@@ -27,7 +27,7 @@
   --board-paper: transparent; --board-surface: #f4f1e9; --board-ink: #2a2a28; --board-muted: #86837a; --board-line: #c9c5b8; --board-accent: #e8611a; --board-guide: #e8611a; --board-radius: 5px;
 }
 .wb[data-theme="rams"] {
-  --wb-bg: #e3e0d7; --dot: #b9b5a8; --dot-size: 24px;
+  --wb-bg: #e3e0d7;
   --glass: #f4f1e9; --glass-line: #c9c5b8; --glass-shadow: 0 1px 0 rgba(255, 255, 255, .8) inset, 0 -1px 0 rgba(0, 0, 0, .05) inset, 0 2px 6px rgba(60, 55, 40, .1); --blur: none;
   --r-bar: 7px; --r-btn: 4px; --r-dock: 7px; --r-card: 5px; --hover: rgba(232, 97, 26, .14); --divider: #c9c5b8;
   --card-line: #c9c5b8; --card-shadow: 0 1px 0 rgba(255, 255, 255, .8) inset, 0 2px 5px rgba(60, 55, 40, .14); --doc-bg: #f4f1e9;
@@ -38,8 +38,6 @@
 .wb .fboard { border-radius: 0; min-height: 0; background: transparent; }
 .wb .fboard-viewport { border-radius: 0; }
 .wb .fboard-viewport:focus-visible { outline: none; }
-.wb-grid { position: absolute; inset: 0; z-index: -1; pointer-events: none; --gx: 0px; --gy: 0px; --gz: 1;
-  background-image: radial-gradient(circle, var(--dot) 1.1px, transparent 1.6px); background-size: calc(var(--dot-size) * var(--gz)) calc(var(--dot-size) * var(--gz)); background-position: var(--gx) var(--gy); }
 .wb-glass, .wb .fboard-camera-controls, .wb .fboard-object-actions, .wb .fboard-context-menu, .wb .fboard-delete-options, .wb .fboard-container-controls {
   background: var(--glass); color: var(--board-ink); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
 .wb-top { position: absolute; left: 16px; right: 16px; top: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; pointer-events: none; }
