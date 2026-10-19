@@ -15,7 +15,7 @@
 .fboard-viewport { position: absolute; inset: 0; overflow: clip; touch-action: none; outline: none; border-radius: inherit; }
 .fboard-viewport:focus-visible { outline: 2px solid var(--board-accent); outline-offset: 3px; }
 .fboard-world { position: absolute; inset: 0; transform-origin: 0 0; }
-.fboard-item { position: absolute; left: 0; top: 0; border-radius: var(--board-radius); user-select: none; will-change: transform; }
+.fboard-item { position: absolute; left: 0; top: 0; border-radius: var(--board-radius); user-select: none; }
 .fboard-item[data-selected] { outline: 2px solid var(--board-accent); outline-offset: 3px; }
 .fboard-item input, .fboard-item textarea, .fboard-item [contenteditable] { user-select: text; }
 .fboard-guides { position: absolute; inset: 0; pointer-events: none; }
@@ -228,7 +228,7 @@
 .fboard-xcard-layer[data-phase] { display: block; position: fixed; inset: 0; z-index: 2147483000; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; overscroll-behavior: contain; overflow-anchor: none; color: var(--board-ink); background: color-mix(in srgb, var(--board-surface) calc(var(--fboard-reveal, 0) * 100%), transparent); }
 .fboard-xcard-layer[data-phase="open"] { overflow-y: auto; touch-action: pan-y; }
 .fboard-xcard-layer[data-phase]::after { content: ""; display: block; width: 1px; height: var(--fboard-extent, 100%); pointer-events: none; }
-.fboard-xcard-card[data-presenting] { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; cursor: auto; user-select: text; border-color: color-mix(in srgb, var(--board-line) calc((1 - var(--fboard-reveal, 0)) * 100%), transparent); }
+.fboard-xcard-card[data-presenting] { position: absolute; left: 0; top: 0; transform-origin: 0 0; cursor: auto; user-select: text; border-color: color-mix(in srgb, var(--board-line) calc((1 - var(--fboard-reveal, 0)) * 100%), transparent); }
 .fboard-xcard[data-variant="image"] .fboard-xcard-card[data-presenting] { overflow: visible; }
 .fboard-xcard-card[data-presenting] .fboard-xcard-extras { display: block; }
 .fboard-xcard-card[data-presenting] .fboard-image-viewport { touch-action: pan-y; }
@@ -236,13 +236,13 @@
 .fboard-xcard-card .fboard-image-tools { opacity: 0; }
 .fboard-xcard-card[data-presenting] .fboard-image-tools { opacity: var(--fboard-reveal, 0); }
 
-.fboard-motion-slot { position: absolute; left: 0; top: 0; transform-origin: center; will-change: transform; }
+.fboard-motion-slot { position: absolute; left: 0; top: 0; transform-origin: center; }
 .fboard-stack { display: block; width: fit-content; }
 .fboard-stack-box { position: relative; }
 .fboard-stack-hit { position: absolute; inset: 0; z-index: 1000; cursor: pointer; border-radius: 16px; }
 .fboard-stack-hit:focus-visible { outline: 2px solid var(--board-accent); outline-offset: -3px; }
 .fboard-folder-root { display: block; width: fit-content; }
-.fboard-folder-front { position: absolute; left: 0; top: 0; cursor: pointer; transform-origin: center; will-change: transform; border-radius: var(--board-radius); }
+.fboard-folder-front { position: absolute; left: 0; top: 0; cursor: pointer; transform-origin: center; border-radius: var(--board-radius); }
 .fboard-folder-front:focus-visible { outline: 2px solid var(--board-accent); outline-offset: 3px; }
 .fboard-folder-root .fboard-folder-backing { transition: none; }
 

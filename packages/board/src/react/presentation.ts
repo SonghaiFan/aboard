@@ -1,5 +1,5 @@
 import { boundsOf, isFolder, layoutBoard, folderFanLayout, poseOf, type BoardItem, type BoardSnapshot, type BoardStore, type Camera, type Point, type Pose } from "../core/index.js";
-import { createPositionMotion, type PositionMotion } from "../motion/position.js";
+import { createPositionMotion, poseTransform, snapToPixel, type PositionMotion } from "../motion/position.js";
 import { containerSpring } from "../motion/spring.js";
 
 import { fullViewTarget, screenCardPose, type PresentationPose } from "../core/presentation.js";
@@ -17,9 +17,9 @@ export function createPresentation(root: HTMLElement, world: HTMLElement, store:
   const cameraListeners = new Set<() => void>();
   let cameraSnapshot: Camera = Object.freeze({ x: 0, y: 0, zoom: 1 });
   const camera: Camera = { x: 0, y: 0, zoom: 1 };
-  const cameraMotion = createPositionMotion(world, { x: 0, y: 0, scale: 1 }, pose => {
+  const cameraMotion = createPositionMotion(world, { x: 0, y: 0, scale: 1 }, (pose, settled) => {
     camera.x = pose.x; camera.y = pose.y; camera.zoom = pose.scale;
-    world.style.transform = `translate(${pose.x}px, ${pose.y}px) scale(${pose.scale})`;
+    world.style.transform = `translate(${settled ? snapToPixel(pose.x) : pose.x}px, ${settled ? snapToPixel(pose.y) : pose.y}px) scale(${pose.scale})`;
     cameraSnapshot = Object.freeze({ ...camera }); cameraListeners.forEach(listener => listener());
   });
   let last = store.getSnapshot(), layout = layoutBoard(last.document, last.openFolderId, last.openStackId, last.spaceFolderId);
@@ -109,12 +109,14 @@ export function createPresentation(root: HTMLElement, world: HTMLElement, store:
     return top + content.offsetHeight * textScale + pad;
   };
 
-  const paintFullView = (id: string, pose: PresentationPose) => {
+  const paintFullView = (id: string, pose: PresentationPose, settled = true) => {
     const node = nodes.get(id); if (!node) return;
     node.style.width = `${pose.width}px`; node.style.height = `${pose.height}px`;
     node.style.transformOrigin = "0 0";
     const image = !!node.querySelector(".fboard-image-card"), inset = 0;
-    node.style.transform = `translate3d(${(pose.x - origin.x - camera.x) / camera.zoom}px, ${(pose.y - inset - origin.y - camera.y) / camera.zoom}px, 0) rotate(${pose.rotation}deg) scale(${1 / camera.zoom})`;
+    const px = (value: number) => settled ? snapToPixel(value) : value;
+    node.style.willChange = settled ? "" : "transform";
+    node.style.transform = `translate(${px((pose.x - origin.x - camera.x) / camera.zoom)}px, ${px((pose.y - inset - origin.y - camera.y) / camera.zoom)}px) rotate(${pose.rotation}deg) scale(${1 / camera.zoom})`;
     node.style.borderRadius = `${Math.max(0, pose.radius)}px`;
     node.style.setProperty("--board-image-radius", `${Math.max(0, pose.radius)}px`);
     node.style.setProperty("--board-image-inset", `${inset}px`);
@@ -197,7 +199,7 @@ export function createPresentation(root: HTMLElement, world: HTMLElement, store:
       root.setAttribute("popover", "manual"); root.showPopover(); root.dataset.fullview = item.id;
       root.parentElement!.dataset.fullview = item.id;
       world.style.left = `${origin.x}px`; world.style.top = `${origin.y}px`;
-      flight = { id: item.id, opening, motion: createPresentationMotion(anchor, pose => paintFullView(item.id, pose)), target: anchor, sourceScale: anchor.width / item.width, closingExtent: 0 };
+      flight = { id: item.id, opening, motion: createPresentationMotion(anchor, (pose, settled) => paintFullView(item.id, pose, settled)), target: anchor, sourceScale: anchor.width / item.width, closingExtent: 0 };
       for (const content of node.querySelectorAll<HTMLElement>(".fboard-text-content,.fboard-image-caption,.fboard-image-note,.fboard-image-info")) readingObserver.observe(content);
     }
     const target = opening ? { ...fullViewTarget(item, viewport()), radius: themeRadius() } : screenCardPose(geometry(item), themeRadius(), camera, sourceOrigin());
@@ -345,8 +347,8 @@ export function createPresentation(root: HTMLElement, world: HTMLElement, store:
     register(id: string, node: HTMLElement, backing: HTMLElement | null = null) {
       const item = store.getSnapshot().document.items.find(item => item.id === id); if (!item) return () => {};
       nodes.set(id, node); if (backing) backings.set(id, backing);
-      const motion = createPositionMotion(node, geometry(item), pose => {
-        const transform = `translate3d(${pose.x}px, ${pose.y}px, 0) rotate(${pose.rotation}deg) scale(${pose.scale})`;
+      const motion = createPositionMotion(node, geometry(item), (pose, settled) => {
+        const transform = poseTransform(pose, settled);
         node.style.width = `${pose.width}px`; node.style.height = `${pose.height}px`;
         const current = store.getSnapshot().document.items.find(item => item.id === id) ?? item;
         projectDocument(node, pose.width, current);

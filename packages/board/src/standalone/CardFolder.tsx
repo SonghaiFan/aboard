@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { createPositionMotion, type PositionMotion } from "../motion/position.js";
+import { createPositionMotion, snapToPixel, type PositionMotion } from "../motion/position.js";
 import { containerSpring } from "../motion/spring.js";
 import { folderLayouts } from "./layouts.js";
 import { MotionSlot, useMotionSlots } from "./slots.js";
@@ -37,7 +37,7 @@ export function CardFolder({ cards, title = "Folder", width = 240, height = 170,
   useLayoutEffect(() => {
     const boxNode = box.current!, frontNode = front.current!, backNode = back.current!, lidElement = lidNode.current!;
     boxMotion.current = createPositionMotion(boxNode, { x: 0, y: 0, ...layout.size }, pose => { boxNode.style.width = `${pose.width}px`; boxNode.style.height = `${pose.height}px`; });
-    shell.current = createPositionMotion(frontNode, layout.shell, pose => { const transform = `translate3d(${pose.x}px, ${pose.y}px, 0)`; frontNode.style.transform = transform; backNode.style.transform = transform; });
+    shell.current = createPositionMotion(frontNode, layout.shell, (pose, settled) => { const transform = `translate(${settled ? snapToPixel(pose.x) : pose.x}px, ${settled ? snapToPixel(pose.y) : pose.y}px)`; frontNode.style.transform = transform; backNode.style.transform = transform; });
     lid.current = createPositionMotion(lidElement, { x: lidAngle.current, y: 0 }, pose => { lidElement.style.transform = `perspective(2000px) rotateX(${pose.x}deg)`; });
     return () => { clearTimeout(lidTimer.current); for (const motion of [boxMotion, shell, lid]) { motion.current?.dispose(); motion.current = null; } };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

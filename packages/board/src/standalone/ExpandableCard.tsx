@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, typ
 import { fullViewTarget, type PresentationPose } from "../core/presentation.js";
 import type { BoardItem } from "../core/types.js";
 import { createPresentationMotion } from "../motion/presentation.js";
+import { snapToPixel } from "../motion/position.js";
 import { ImageViewport } from "../react/ImageViewport.js";
 import { anchorPose, prefersReducedMotion } from "./shared.js";
 
@@ -65,9 +66,9 @@ export function ExpandableCard(props: ExpandableCardProps) {
     const item: BoardItem = { id: "card", type: p.variant === "image" ? "image" : "text", x: 0, y: 0, width: p.width, height: p.height, data: { naturalWidth: p.image?.naturalWidth ?? p.width, naturalHeight: p.image?.naturalHeight ?? p.height } };
     return { ...fullViewTarget(item, viewport), radius: radius() };
   };
-  const paint = (pose: PresentationPose) => {
+  const paint = (pose: PresentationPose, settled = true) => {
     const l = layer.current, c = card.current; if (!l || !c) return;
-    c.style.width = `${pose.width}px`; c.style.transform = `translate3d(${pose.x}px, ${pose.y}px, 0) rotate(${pose.rotation}deg)`;
+    c.style.width = `${pose.width}px`; c.style.transform = `translate(${settled ? snapToPixel(pose.x) : pose.x}px, ${settled ? snapToPixel(pose.y) : pose.y}px) rotate(${pose.rotation}deg)`; c.style.willChange = settled ? "" : "transform";
     c.style.borderRadius = `${Math.max(0, pose.radius)}px`;
     l.style.setProperty("--fboard-reveal", String(pose.reveal));
     let height = pose.height, bottom = pose.y + pose.height;

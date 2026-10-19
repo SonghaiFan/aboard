@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { FIT_IMAGE_VIEW, constrainImageView, zoomImageAt, type ImageFrame, type ImageView } from "../core/image-view.js";
 import type { Point } from "../core/types.js";
-import { createPositionMotion } from "../motion/position.js";
+import { createPositionMotion, snapToPixel } from "../motion/position.js";
 import { presentationSpring } from "../motion/spring.js";
 export interface ImageViewportProps { active: boolean; naturalWidth: number; naturalHeight: number; children: ReactNode }
 /** Transforms stay outside React/document state; controls only receive the zoom readout. */
@@ -15,8 +15,8 @@ export function ImageViewport({ active, naturalWidth, naturalHeight, children }:
     let frame: ImageFrame = { width: node.clientWidth, height: node.clientHeight, naturalWidth, naturalHeight };
     let pan: { point: Point; view: ImageView } | null = null;
     let pinch: { middle: Point; distance: number; view: ImageView } | null = null;
-    const motion = createPositionMotion(image, FIT_IMAGE_VIEW, pose => {
-      image.style.transform = `translate3d(${pose.x}px, ${pose.y}px, 0) scale(${pose.scale})`;
+    const motion = createPositionMotion(image, FIT_IMAGE_VIEW, (pose, settled) => {
+      image.style.transform = `translate(${settled ? snapToPixel(pose.x) : pose.x}px, ${settled ? snapToPixel(pose.y) : pose.y}px) scale(${pose.scale})`;
       node.dataset.zoom = String(pose.scale); node.dataset.pannable = String(activeRef.current && pose.scale > 1.001);
     });
     const current = (): ImageView => { const pose = motion.read(); return { x: pose.x, y: pose.y, scale: pose.scale }; };
