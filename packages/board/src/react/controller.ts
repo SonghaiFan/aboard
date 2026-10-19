@@ -1,4 +1,4 @@
-import { fitCamera, normalizeCamera, zoomCamera, type Camera, resizeCard, visualBounds, rectIntersects, type ResizeDirection, type ItemGeometry, boundsOf, folderDropContains, isFolder, membersOf, pullShouldDetach, snapPosition, type BoardItem, type BoardStore, type Bounds, type Point, type Pose } from "../core/index.js";
+import { fitCamera, recenterCamera, normalizeCamera, zoomCamera, type Camera, resizeCard, visualBounds, rectIntersects, type ResizeDirection, type ItemGeometry, boundsOf, folderDropContains, isFolder, membersOf, pullShouldDetach, snapPosition, type BoardItem, type BoardStore, type Bounds, type Point, type Pose } from "../core/index.js";
 import { createPresentation } from "./presentation.js";
 const interactive = (target: EventTarget | null) => target instanceof Element && !!target.closest("button,input,textarea,select,a,[contenteditable]:not([contenteditable='false']),[data-board-interactive]");
 interface Drag {
@@ -37,6 +37,10 @@ export function createController(root: HTMLElement, world: HTMLElement, guides: 
   const fitView = (ids?: readonly string[]) => {
     const items = visibleItems().filter(item => !ids || ids.includes(item.id));
     setCamera(fitCamera(boundsOf(items.map(visualBounds)), root.clientWidth, root.clientHeight), true);
+  };
+  const recenter = (ids?: readonly string[], zoom?: number) => {
+    const items = visibleItems().filter(item => !ids || ids.includes(item.id));
+    setCamera(recenterCamera(boundsOf(items.map(visualBounds)), root.clientWidth, root.clientHeight, zoom ?? view.camera.zoom), true);
   };
   let drop: { id: string; folder: boolean; since: number } | null = null;
   const clearGuides = () => guides.replaceChildren();
@@ -349,7 +353,7 @@ export function createController(root: HTMLElement, world: HTMLElement, guides: 
   root.addEventListener("wheel", wheel, { ...opts, passive: false }); window.addEventListener("blur", () => { space = false; setTool(tool); cancel(); }, opts);
   window.addEventListener("keyup", event => { if (event.code === "Space") { space = false; setTool(tool); } }, opts);
   document.addEventListener("visibilitychange", visibility, opts); reduced.addEventListener("change", preference, opts);
-  return { register: view.register, getCamera: view.getCamera, subscribeCamera: view.subscribeCamera, setCamera, zoomAt, fitView, setTool,
+  return { register: view.register, getCamera: view.getCamera, subscribeCamera: view.subscribeCamera, setCamera, zoomAt, fitView, recenter, setTool,
     remove(ids: readonly string[], mode: "release" | "delete") {
       cancel();
       if (mode === "delete") { store.remove(ids, mode); return; }

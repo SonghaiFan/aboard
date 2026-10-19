@@ -12,6 +12,7 @@ const paths = {
   up: 'M12 20V4 M5 11l7-7 7 7',
   undo: 'M8 5l-5 5 5 5 M3 10h10a6 6 0 0 1 0 12',
   redo: 'M16 5l5 5-5 5 M21 10H11a6 6 0 0 0 0 12',
+  recenter: 'M12 2v3 M12 19v3 M2 12h3 M19 12h3 M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14 M12 12h.01',
 };
 export function ActionButton({ icon, label, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { icon: keyof typeof paths; label: string }) {
   return <button {...props} type="button" className={`fboard-action-icon ${props.className ?? ""}`} aria-label={label} title={label}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[icon]} /></svg></button>;

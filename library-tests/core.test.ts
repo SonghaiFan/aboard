@@ -335,7 +335,7 @@ test("grid unwraps a closed stack, preserves sizes and persists arranged folder 
 });
 
 test("camera zoom preserves its viewport anchor, clamps scale and rejects invalid state", async () => {
-  const { zoomCamera, fitCamera, normalizeCamera } = await import("../packages/board/src/core/camera.js");
+  const { zoomCamera, fitCamera, recenterCamera, normalizeCamera } = await import("../packages/board/src/core/camera.js");
   const camera = { x: -120, y: 42, zoom: .7 }, anchor = { x: 318, y: 207 };
   for (const zoom of [.001, 1, 80]) {
     const next = zoomCamera(camera, zoom, anchor);
@@ -349,6 +349,18 @@ test("camera zoom preserves its viewport anchor, clamps scale and rejects invali
   assert.equal(fit.zoom, 1.1);
   assert.equal(fit.x + (bounds.x + bounds.width / 2) * fit.zoom, 500);
   assert.equal(fit.y + (bounds.y + bounds.height / 2) * fit.zoom, 345);
+  const recentered = recenterCamera(bounds, 1000, 700);
+  assert.equal(recentered.zoom, 1);
+  assert.equal(recentered.x + (bounds.x + bounds.width / 2) * recentered.zoom, 500);
+  assert.equal(recentered.y + (bounds.y + bounds.height / 2) * recentered.zoom, 345);
+  const recenteredScaled = recenterCamera(bounds, 1000, 700, 1.8);
+  assert.equal(recenteredScaled.zoom, 1.8);
+  assert.equal(recenteredScaled.x + (bounds.x + bounds.width / 2) * 1.8, 500);
+  assert.equal(recenteredScaled.y + (bounds.y + bounds.height / 2) * 1.8, 345);
+  const emptyRecenter = recenterCamera(null, 1000, 700);
+  assert.equal(emptyRecenter.x, 1000 / 2 - 120);
+  assert.equal(emptyRecenter.y, 700 / 2 - 100);
+  assert.equal(emptyRecenter.zoom, 1);
 });
 
 test("folder space is session navigation; stacks close before returning and empty spaces stay open", () => {

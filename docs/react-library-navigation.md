@@ -13,6 +13,8 @@ the Content board; the Container board also includes camera controls.
   defaults to the viewport centre.
 - `fitView(ids?)` — current visible objects, optionally filtered by IDs; legacy
   Fit margins (120 horizontal, 190 vertical) and maximum scale 1.1.
+- `recenter(ids?, zoom?)` — brings the camera back to the center of visible objects
+  (or specified IDs) at current zoom, or at an optional target zoom.
 - `setTool("select" | "hand")` — persistent pointer mode for this instance.
 
 Camera is presentation/session state. It does not emit document commits or consume

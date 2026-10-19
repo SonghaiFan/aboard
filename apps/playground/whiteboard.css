@@ -1,6 +1,7 @@
-/* Franklin whiteboard — one flat, monochrome design. Tokens first, then chrome, then cards. */
+/* Franklin whiteboard — tactile, elegant squircle corners, curated pigments, and calm physics. */
 .wb, .wb .fboard {
-  --board-paper: transparent; --board-surface: #fafbfb; --board-ink: #1b1d1f; --board-muted: #868c91; --board-line: #d2d6d9; --board-accent: #1b1d1f; --board-guide: #1b1d1f; --board-radius: 3px; --board-card-radius: 3px;
+  --board-paper: transparent; --board-surface: #fafbfb; --board-ink: #1b1d1f; --board-muted: #868c91; --board-line: #d2d6d9; --board-accent: #1b1d1f; --board-guide: #1b1d1f;
+  --board-radius: 10px; --board-card-radius: 12px;
   --wb-bg: #eceeef; --hover: rgba(27, 29, 31, .07); --board-scrim: color-mix(in srgb, #eceeef 55%, transparent);
   --tone-0: #fafbfb; --tone-1: #e0e3e5; --tone-2: #d0d4d7; --tone-3: #bfc4c8; --tone-4: #a9aeb2; --tone-5: #2b2e31;
   --font: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
@@ -10,44 +11,139 @@
 .wb .fboard-viewport { border-radius: 0; }
 .wb .fboard-viewport:focus-visible { outline: none; }
 .wb button { font: inherit; color: inherit; }
-/* Chrome: plain text, no boxes. */
-.wb-top { position: absolute; left: 20px; right: 20px; top: 16px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+
+/* Chrome: brand & signature */
+.wb-top { position: absolute; left: 20px; right: 20px; top: 16px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; z-index: 10; }
 .wb-top > * { pointer-events: auto; }
-.wb-brand { display: block; padding: 6px 0; }
-.wb-logo { display: block; width: 72px; height: 22px; background: var(--board-ink); -webkit-mask: url(/assets/franklin.svg) left center / contain no-repeat; mask: url(/assets/franklin.svg) left center / contain no-repeat; }
+.wb-brand { display: inline-flex; align-items: center; gap: 8px; padding: 2px 4px; border-radius: 8px; text-decoration: none; color: var(--board-ink); cursor: pointer; user-select: none; }
+.wb-brand:focus-visible { outline: 1.5px solid var(--board-ink); outline-offset: 3px; }
+.wb-logo { display: block; width: 28px; height: 28px; flex-shrink: 0; background: url(/assets/franklin.svg) center / contain no-repeat; filter: drop-shadow(0 1px 2px rgba(27, 29, 31, .08)); transition: transform .18s ease, filter .18s ease; }
+.wb-brand:hover .wb-logo { transform: translateY(-1px) scale(1.02); filter: drop-shadow(0 3px 6px rgba(27, 29, 31, .14)); }
+.wb-signature { display: block; width: 72px; height: 22px; background: var(--board-ink); -webkit-mask: url(/assets/franklin-signature.svg) left center / contain no-repeat; mask: url(/assets/franklin-signature.svg) left center / contain no-repeat; transition: opacity .15s ease; }
+.wb-brand:hover .wb-signature { opacity: .75; }
+
 .wb-links, .wb-dock { display: flex; align-items: center; gap: 4px; }
-.wb-links button, .wb-dock button, .wb .fboard-image-import button { height: 32px; padding: 0 10px !important; border: 0; border-radius: 3px; background: transparent; color: var(--board-muted); font-size: 13px; cursor: pointer; transition: color .15s, background .15s; }
+.wb-links button, .wb-dock button, .wb .fboard-image-import button { height: 32px; padding: 0 11px !important; border: 0; border-radius: 6px; background: transparent; color: var(--board-muted); font-size: 13px; font-weight: 500; cursor: pointer; transition: color .15s, background .15s; }
 .wb-links button:hover:not(:disabled), .wb-dock button:hover, .wb .fboard-image-import button:hover:not(:disabled) { color: var(--board-ink); background: var(--hover); }
 .wb-links button:disabled { opacity: .35; cursor: default; }
 .wb button:focus-visible { outline: 1.5px solid var(--board-ink); outline-offset: -1.5px; }
-.wb-dock { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); white-space: nowrap; }
+.wb-dock { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); white-space: nowrap; z-index: 10; }
 .wb .fboard-image-import { position: static; display: block; max-width: none; font: inherit; }
 .wb .fboard-image-import button { width: auto; flex: none; border: 0; box-shadow: none; }
 .wb .fboard-image-import button svg { display: none; }
 .wb .fboard-image-import button::after { content: attr(aria-label); }
 .wb .fboard-image-import [role="alert"], .wb .fboard-image-import [role="status"] { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); width: max-content; max-width: min(420px, 86vw); font-size: 12px; color: var(--board-muted); }
-.wb .fboard-image-import [role="alert"] { padding: 8px 12px; background: var(--board-surface); border-radius: 4px; box-shadow: var(--board-shadow-float); }
-.wb-status { position: absolute; left: 20px; bottom: 24px; margin: 0; font-size: 12px; color: var(--board-muted); pointer-events: none; }
-.wb .fboard-camera-controls { right: 12px; bottom: 18px; padding: 0; gap: 0; background: transparent; border: 0; box-shadow: none; }
-.wb .fboard-camera-controls button { color: var(--board-muted); border-radius: 3px; font-size: 13px; }
+.wb .fboard-image-import [role="alert"] { padding: 8px 12px; background: var(--board-surface); border-radius: 8px; box-shadow: var(--board-shadow-float); }
+.wb-status { position: absolute; left: 20px; bottom: 24px; margin: 0; font-size: 12px; color: var(--board-muted); pointer-events: none; z-index: 10; }
+.wb .fboard-camera-controls { right: 12px; bottom: 18px; padding: 0; gap: 0; background: transparent; border: 0; box-shadow: none; z-index: 10; }
+.wb .fboard-camera-controls button { color: var(--board-muted); border-radius: 6px; font-size: 13px; }
 .wb .fboard-camera-controls button:hover { color: var(--board-ink); background: var(--hover); }
 .wb .fboard-add-control { display: none; }
-/* Contextual surfaces float on the library elevation tokens. */
-.wb .fboard-object-actions, .wb .fboard-context-menu, .wb .fboard-delete-options, .wb .fboard-container-controls { background: var(--board-surface); color: var(--board-ink);  border-radius: 4px; }
+
+/* Contextual surfaces float on the library elevation tokens with squircle corners. */
+.wb .fboard-object-actions, .wb .fboard-context-menu, .wb .fboard-delete-options, .wb .fboard-container-controls { background: var(--board-surface); color: var(--board-ink); border-radius: 10px; }
 .wb .fboard-object-actions { bottom: 64px; }
 .wb .fboard-delete-options { bottom: 118px; }
-.wb .fboard-object-actions .fboard-action-icon { border-radius: 3px; }
+.wb .fboard-object-actions .fboard-action-icon { border-radius: 6px; }
 .wb .fboard-object-actions .fboard-action-icon:hover, .wb .fboard-context-menu button:hover:not(:disabled) { background: var(--hover); }
-.wb .fboard-preview-close, .wb .fboard-image-tools { background: var(--board-surface); color: var(--board-ink); }
-/* Cards: borderless and near-square; depth comes from the library elevation tokens. */
-.wb .fboard-item { --board-radius: 3px; }
-.wb-sticky { height: 100%; padding: 16px; border-radius: inherit; font: 14px/1.55 var(--font); overflow: hidden; }
-.wb-sticky .fboard-editable { height: 100%; overflow: hidden; }
+.wb .fboard-preview-close, .wb .fboard-image-tools { background: var(--board-surface); color: var(--board-ink); border-radius: 8px; }
+
+/* Cards: G2-inspired smooth squircle corners with natural shadows */
+.wb .fboard-item { border-radius: var(--board-card-radius, 12px); }
+.wb .fboard-item[data-selected] { outline: none; }
+
+/* Sticky Notes & Color System */
+.wb-sticky {
+  position: relative;
+  height: 100%;
+  padding: 16px 16px 14px;
+  border-radius: inherit;
+  font: 14px/1.55 var(--font);
+  overflow: hidden;
+  box-sizing: border-box;
+  transition: background .2s ease, color .2s ease;
+}
+.wb-sticky .fboard-editable {
+  height: 100%;
+  overflow: hidden;
+  padding-bottom: 24px;
+  box-sizing: border-box;
+}
+.wb-sticky.wb-sticky-dark {
+  --board-ink: #f8f9fa;
+  --board-muted: rgba(248, 249, 250, 0.55);
+  color: #f8f9fa;
+}
+.wb-sticky.wb-sticky-dark .fboard-editable {
+  color: #f8f9fa;
+}
 .wb .fboard-item:not([data-presenting]) .wb-sticky { content-visibility: auto; }
-.wb .fboard-text-card { background: var(--board-surface); }
-.wb .fboard-folder-back, .wb .fboard-folder-back::before { background: #cfd3d6; }
-.wb .fboard-folder-lid { background: var(--board-surface); }
+
+/* Note Color Swatch Bar */
+.wb-sticky-palette {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%) translateY(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 7px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.76);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s cubic-bezier(0.2, 0, 0, 1), transform .18s cubic-bezier(0.2, 0, 0, 1);
+  z-index: 5;
+}
+.wb-sticky.wb-sticky-dark .wb-sticky-palette {
+  background: rgba(36, 39, 42, 0.84);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+}
+.wb-sticky:hover .wb-sticky-palette,
+.wb .fboard-item[data-selected] .wb-sticky-palette,
+.wb-sticky:focus-within .wb-sticky-palette {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  pointer-events: auto;
+}
+
+.wb-color-dot {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--dot-bg);
+  border: 1px solid var(--dot-border);
+  cursor: pointer;
+  padding: 0 !important;
+  margin: 0;
+  flex: 0 0 15px;
+  box-sizing: border-box;
+  transition: transform .14s cubic-bezier(0.2, 0, 0, 1), box-shadow .14s ease;
+  outline: none;
+}
+.wb-color-dot:hover {
+  transform: scale(1.28);
+}
+.wb-color-dot.is-active {
+  transform: scale(1.15);
+  box-shadow: 0 0 0 1.5px var(--board-ink);
+}
+.wb-sticky.wb-sticky-dark .wb-color-dot.is-active {
+  box-shadow: 0 0 0 1.5px #f8f9fa;
+}
+
+/* Documents & Folders */
+.wb .fboard-text-card { background: var(--board-surface); border-radius: inherit; }
+.wb .fboard-folder-back, .wb .fboard-folder-back::before { background: #cfd3d6; border-radius: inherit; }
+.wb .fboard-folder-lid { background: var(--board-surface); border-radius: inherit; }
 .wb .fboard-folder-label { font: 500 15px/1.2 var(--font); }
+
+/* Responsive adjustments */
 @media (max-width: 640px) {
   .wb-top { left: 12px; right: 12px; top: 10px; }
   .wb-status { display: none; }
@@ -55,4 +151,8 @@
   .wb .fboard-camera-controls { bottom: 56px; right: 8px; }
   .wb .fboard-object-actions { bottom: 100px; }
 }
-@media (prefers-reduced-motion: reduce) { .wb button { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .wb button, .wb-logo, .wb-signature, .wb-sticky, .wb-sticky-palette, .wb-color-dot {
+    transition: none;
+  }
+}

@@ -17,3 +17,9 @@ export function fitCamera(bounds: Bounds | null, width: number, height: number):
   const zoom = Math.max(MIN_ZOOM, Math.min(1.1, Math.max(1, width - 120) / Math.max(1, bounds.width), Math.max(1, height - 190) / Math.max(1, bounds.height)));
   return { x: width / 2 - (bounds.x + bounds.width / 2) * zoom, y: height / 2 - (bounds.y + bounds.height / 2) * zoom - 5, zoom };
 }
+/** Recenter camera on bounds at a specified zoom, or preserving current zoom. */
+export function recenterCamera(bounds: Bounds | null, width: number, height: number, zoom?: number): Camera {
+  if (!bounds) return { x: width / 2 - 120, y: height / 2 - 100, zoom: zoom ? normalizeCamera({ x: 0, y: 0, zoom }).zoom : 1 };
+  const target = zoom !== undefined ? normalizeCamera({ x: 0, y: 0, zoom }).zoom : 1;
+  return { x: width / 2 - (bounds.x + bounds.width / 2) * target, y: height / 2 - (bounds.y + bounds.height / 2) * target - 5, zoom: target };
+}

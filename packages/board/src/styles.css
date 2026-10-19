@@ -195,7 +195,8 @@
 .fboard-viewport[data-tool="hand"] { cursor: grab; }
 .fboard-viewport[data-tool="hand"] [data-board-item] { cursor: grab; }
 .fboard-camera-controls { position: absolute; right: 14px; bottom: 14px; display: flex; padding: 4px; gap: 2px; background: var(--board-surface); border: 1px solid var(--board-line); border-radius: 20px; pointer-events: auto; }
-.fboard-camera-controls button { min-width: 36px; min-height: 36px; border: 0; border-radius: 16px; color: var(--board-ink); background: transparent; font: 12px system-ui,sans-serif; font-variant-numeric: tabular-nums; }
+.fboard-camera-controls button { min-width: 36px; min-height: 36px; border: 0; border-radius: 16px; color: var(--board-ink); background: transparent; font: 12px system-ui,sans-serif; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; justify-content: center; }
+.fboard-camera-controls button svg { display: block; }
 .fboard-context-menu { pointer-events: auto; position: fixed; inset: auto; margin: 0; padding: 6px; min-width: 180px; max-height: calc(100dvh - 16px); overflow-y: auto; background: var(--board-surface); color: var(--board-ink); border: 1px solid var(--board-line); border-radius: 16px; }
 .fboard-context-menu:popover-open { display: flex; flex-direction: column; }
 .fboard-context-menu button { text-align: left; min-height: 36px; padding: 6px 12px; border: 0; border-radius: 10px; background: transparent; color: inherit; font: 13px system-ui,sans-serif; }
