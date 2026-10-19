@@ -5,6 +5,7 @@ import { createPresentationMotion } from "../motion/presentation.js";
 import { snapToPixel } from "../motion/position.js";
 import { ImageViewport } from "../react/ImageViewport.js";
 import { anchorPose, prefersReducedMotion } from "./shared.js";
+import { attachShadowLight } from "../react/light.js";
 
 export interface ExpandableCardProps {
   /** Preview size in CSS pixels. The slot keeps this size in the page while the card is expanded. */
@@ -119,6 +120,7 @@ export function ExpandableCard(props: ExpandableCardProps) {
   };
   useLayoutEffect(() => { if (expanded) run(true); else if (flight.current) run(false); }, [expanded]);
   useLayoutEffect(() => () => release(), []);
+  useLayoutEffect(() => attachShadowLight(root.current!, ".fboard-xcard-card"), []);
   useLayoutEffect(() => {
     if (variant !== "document") return;
     const rest = () => { if (!flight.current) project(latest.current.width); };

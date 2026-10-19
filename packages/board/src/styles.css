@@ -256,13 +256,16 @@
 /* ---- Borderless elevation ----
    Surfaces have no strokes. Hierarchy comes from layered shadows (a contact shadow plus a soft
    ambient one) and their transitions. Transforms belong to the spring motion; CSS only animates
-   shadow, so the two never fight. Override the --board-shadow-* tokens to retune. */
-.fboard, .fboard-standalone {
+   shadow, so the two never fight. Override the --board-shadow-* tokens to retune.
+   --board-lx / --board-ly (-1…1, the cursor over the card) cast hover/selected/lifted
+   shadows away from the pointer, as if the cursor were the light. */
+/* Declared on the shadowed elements too: tokens that read --board-lx/ly must resolve per card. Retune on .fboard-item etc. */
+.fboard, .fboard-standalone, .fboard-item, .fboard-folder-lid, .fboard-xcard-card {
   --board-shadow-0: 0 0 0 .5px rgb(0 0 0 / .05), 0 1px 1px rgb(0 0 0 / .03);
   --board-shadow-1: 0 0 0 .5px rgb(0 0 0 / .035), 0 1px 1.5px rgb(0 0 0 / .025), 0 4px 10px -6px rgb(0 0 0 / .05);
-  --board-shadow-2: 0 0 0 .5px rgb(0 0 0 / .04), 0 1px 2px rgb(0 0 0 / .05), 0 5px 10px -3px rgb(0 0 0 / .08), 0 16px 30px -12px rgb(0 0 0 / .16);
-  --board-shadow-3: 0 0 0 .5px rgb(0 0 0 / .04), 0 2px 3px rgb(0 0 0 / .06), 0 8px 16px -4px rgb(0 0 0 / .1), 0 22px 40px -14px rgb(0 0 0 / .2);
-  --board-shadow-4: 0 0 0 .5px rgb(0 0 0 / .03), 0 4px 8px -2px rgb(0 0 0 / .08), 0 16px 28px -8px rgb(0 0 0 / .14), 0 36px 64px -20px rgb(0 0 0 / .26);
+  --board-shadow-2: 0 0 0 .5px rgb(0 0 0 / .04), calc(var(--board-lx, 0) * -1px) calc(1px + var(--board-ly, 0) * -1px) 2px rgb(0 0 0 / .05), calc(var(--board-lx, 0) * -3px) calc(5px + var(--board-ly, 0) * -2px) 10px -3px rgb(0 0 0 / .08), calc(var(--board-lx, 0) * -7px) calc(16px + var(--board-ly, 0) * -5px) 30px -12px rgb(0 0 0 / .16);
+  --board-shadow-3: 0 0 0 .5px rgb(0 0 0 / .04), calc(var(--board-lx, 0) * -1px) calc(2px + var(--board-ly, 0) * -1px) 3px rgb(0 0 0 / .06), calc(var(--board-lx, 0) * -4px) calc(8px + var(--board-ly, 0) * -3px) 16px -4px rgb(0 0 0 / .1), calc(var(--board-lx, 0) * -9px) calc(22px + var(--board-ly, 0) * -6px) 40px -14px rgb(0 0 0 / .2);
+  --board-shadow-4: 0 0 0 .5px rgb(0 0 0 / .03), calc(var(--board-lx, 0) * -2px) calc(4px + var(--board-ly, 0) * -1px) 8px -2px rgb(0 0 0 / .08), calc(var(--board-lx, 0) * -6px) calc(16px + var(--board-ly, 0) * -4px) 28px -8px rgb(0 0 0 / .14), calc(var(--board-lx, 0) * -14px) calc(36px + var(--board-ly, 0) * -8px) 64px -20px rgb(0 0 0 / .26);
   --board-shadow-float: 0 0 0 .5px rgb(0 0 0 / .05), 0 2px 4px rgb(0 0 0 / .05), 0 10px 28px -6px rgb(0 0 0 / .16);
   --board-ease-lift: cubic-bezier(.2, .8, .2, 1);
 }

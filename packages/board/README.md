@@ -219,3 +219,7 @@ open move between: `--board-shadow-0` (pocketed), `-1` (rest), `-2` (hover), `-3
 or focused) and `-4` (lifted while dragging), plus `--board-shadow-float` for controls. CSS
 animates only `box-shadow`; position stays with the spring motion. Override the tokens on
 `.fboard` or on a standalone component to retune them.
+
+The hover, selected and lifted shadows treat the cursor as the light: while the pointer is
+over a card, `--board-lx` / `--board-ly` (−1…1) shift those shadows away from it. Mouse and pen
+only, off under reduced motion.
