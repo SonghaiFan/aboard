@@ -1,11 +1,12 @@
 import { RichTextCard, RichImageCard } from "@franklin-board/react/rich-text";
-import { StrictMode, useCallback, useState } from "react";
+import { StrictMode, useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ActionButton, CameraControls, ObjectControls, type CreationOption, DOCUMENT_SIZE, TextCard, ImageCard, ImageImport, EditableText, type ImageData, type TextData, ContainerControls, Board, createBoardStore, defineItemType, useBoard, useBoardSnapshot, validateDocument, type BoardCommit, type BoardDocument, type ItemComponentProps } from "@franklin-board/react";
 import "@franklin-board/react/styles.css";
 import "./style.css";
 import { TaskExample } from "./TaskExample.js";
 import { StandaloneExample } from "./Standalone.js";
+import { Whiteboard } from "./Whiteboard.js";
 
 type CardData = { title: string; description: string; number: string };
 function IdeaCard({ item }: ItemComponentProps<CardData>) {
@@ -82,7 +83,7 @@ function ContentExample() {
     <div className="content-board">{mounted ? <Board store={store} itemTypes={contentTypes} onCommit={save} label="Content board"><Toolbar /><ImageImport /><ObjectControls creation={contentCreation} doubleClickCreate="New document" /><CameraControls /></Board> : <div className="empty">Content board released.</div>}</div>
     <div className="workspace-footer"><span>Double-click to open · Scroll to read · Ctrl/⌘ + wheel zooms images · Escape returns</span><button onClick={() => setMounted(value => !value)}>{mounted ? "Unmount" : "Mount"} content board</button><button onClick={() => { store.load(contentInitial); setStatus("Example restored in this page"); }}>Restore content example</button></div></section>;
 }
-function App() {
+function Showcase() {
   const [loaded] = useState(readSaved);
   const [store] = useState(() => createBoardStore(loaded.document));
   const [second] = useState(() => createBoardStore({ version: 1, items: [{ ...initial.items[0], id: "independent", x: 36, y: 72 }] }));
@@ -104,5 +105,11 @@ function App() {
     <section className="lower"><div className="notes"><p className="eyebrow">BUILT TO FIT YOUR APPLICATION</p><h2>One canvas.<br/>Your own vocabulary.</h2><p>These cards are ordinary React components. Their buttons keep local state while the board handles movement and history.</p><p>The second board has its own selection, camera and undo history. Unmount it, then bring it back.</p><button className="toggle" onClick={() => setMounted(value => !value)}>{mounted ? "Unmount" : "Mount"} second board</button></div><div className="second-wrap"><div className="workspace-heading"><span>05 — AN INDEPENDENT INSTANCE</span><span>{mounted ? "Connected" : "Unmounted"}</span></div><div className="second-board">{mounted ? <Board store={second} itemTypes={itemTypes} label="Independent board"><Toolbar /></Board> : <div className="empty">The instance has released its listeners and animations.</div>}</div></div></section>
     <footer><span>FRANKLIN BOARD</span><span>Library foundation · DOM cards · Physical motion</span></footer>
   </main>;
+}
+const showcase = () => /^#(library|containers|content|standalone)/.test(location.hash);
+function App() {
+  const [library, setLibrary] = useState(showcase);
+  useEffect(() => { const sync = () => setLibrary(showcase()); window.addEventListener("hashchange", sync); return () => window.removeEventListener("hashchange", sync); }, []);
+  return library ? <Showcase /> : <Whiteboard />;
 }
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);

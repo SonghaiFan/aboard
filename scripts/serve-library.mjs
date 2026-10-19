@@ -2,8 +2,8 @@ import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { resolve, extname } from 'node:path';
 const root = resolve(new URL('..', import.meta.url).pathname);
-const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.otf': 'font/otf', '.json': 'application/json' };
-const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>Franklin Board — React Library</title><link rel="stylesheet" href="/dist/playground/main.css"></head><body><div id="root"></div><script type="module" src="/dist/playground/main.js"></script></body></html>';
+const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.svg': 'image/svg+xml', '.otf': 'font/otf', '.json': 'application/json' };
+const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/assets/franklin.svg" type="image/svg+xml"><meta name="theme-color" content="#fdf8f6"><meta name="description" content="Franklin: a free online whiteboard. No sign-in; everything stays in your browser."><title>Franklin — free online whiteboard</title><link rel="stylesheet" href="/dist/playground/main.css"></head><body><div id="root"></div><script type="module" src="/dist/playground/main.js"></script></body></html>';
 http.createServer(async (req, res) => {
   try {
     if (!['GET', 'HEAD'].includes(req.method)) { res.writeHead(405).end(); return; }

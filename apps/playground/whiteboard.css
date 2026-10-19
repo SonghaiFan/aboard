@@ -1,0 +1,71 @@
+/* Franklin whiteboard — minimal, macaron palette, frosted glass. */
+.wb, .wb .fboard {
+  --board-paper: transparent; --board-surface: #fffdfc; --board-ink: #3d3852; --board-muted: #8e89a6; --board-line: #e6dff2; --board-accent: #9a86e3; --board-guide: #f08aa6; --board-radius: 18px;
+  --glass: rgba(255, 255, 255, .55); --glass-line: rgba(255, 255, 255, .8); --glass-shadow: 0 10px 40px rgba(130, 110, 180, .16), 0 1px 0 rgba(255, 255, 255, .7) inset;
+}
+.wb {
+  position: fixed; inset: 0; color: var(--board-ink); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+  background: radial-gradient(55% 50% at 10% 8%, #ffdce7 0, transparent 62%), radial-gradient(50% 45% at 92% 6%, #ddd3fb 0, transparent 62%), radial-gradient(55% 50% at 86% 96%, #c8eedc 0, transparent 62%), radial-gradient(50% 45% at 6% 94%, #cde8fb 0, transparent 62%), #fffaf7;
+}
+.wb .fboard { border-radius: 0; min-height: 0; background: transparent; }
+.wb .fboard-viewport { border-radius: 0; }
+.wb .fboard-viewport:focus-visible { outline: none; }
+.wb-grid { position: absolute; inset: 0; z-index: -1; pointer-events: none; --gx: 0px; --gy: 0px; --gz: 1;
+  background-image: radial-gradient(circle, rgba(140, 120, 190, .28) 1.1px, transparent 1.6px); background-size: calc(26px * var(--gz)) calc(26px * var(--gz)); background-position: var(--gx) var(--gy); }
+.wb-glass, .wb .fboard-camera-controls, .wb .fboard-object-actions, .wb .fboard-context-menu, .wb .fboard-delete-options, .wb .fboard-container-controls {
+  background: var(--glass); color: var(--board-ink); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7); }
+.wb-top { position: absolute; left: 16px; right: 16px; top: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; pointer-events: none; }
+.wb-top > * { pointer-events: auto; }
+.wb-brand { display: grid; place-items: center; height: 44px; padding: 0 18px; border-radius: 22px; }
+.wb-logo { display: block; width: 78px; height: 24px; background: var(--board-ink); -webkit-mask: url(/assets/franklin.svg) center / contain no-repeat; mask: url(/assets/franklin.svg) center / contain no-repeat; }
+.wb-actions { display: flex; align-items: center; gap: 2px; height: 44px; padding: 0 6px; border-radius: 22px; }
+.wb-actions i { width: 1px; height: 18px; margin: 0 4px; background: rgba(61, 56, 82, .14); }
+.wb-tool, .wb .fboard-image-import button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; min-width: 38px; padding: 0 14px; border: 0; border-radius: 19px; background: transparent; color: var(--board-ink); font: inherit; font-size: 13px; cursor: pointer; transition: background-color .15s; }
+.wb-actions .wb-tool { padding: 0; width: 38px; }
+.wb-tool:hover:not(:disabled), .wb .fboard-image-import button:hover:not(:disabled) { background: rgba(154, 134, 227, .16); }
+.wb-tool:disabled { opacity: .35; cursor: default; }
+.wb-tool:focus-visible, .wb-swatches button:focus-visible, .wb .fboard-image-import button:focus-visible { outline: 2px solid var(--board-accent); outline-offset: 2px; }
+.wb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.wb-dock { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 2px; padding: 6px; border-radius: 28px; white-space: nowrap; }
+.wb .fboard-image-import { position: static; display: block; max-width: none; font: inherit; }
+.wb .fboard-image-import button { border: 0; background: transparent; }
+.wb .fboard-image-import button { width: auto; flex: none; padding: 0 14px !important; }
+.wb .fboard-image-import button svg { flex: none; }
+.wb .fboard-image-import button:not(:has(span))::after { content: attr(aria-label); }
+.wb .fboard-image-import [role="alert"] { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); width: max-content; max-width: min(420px, 86vw); padding: 10px 14px; border-radius: 16px; background: var(--glass); border: 1px solid var(--glass-line); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); font-size: 12px; }
+.wb .fboard-image-import [role="status"] { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); font-size: 12px; color: var(--board-muted); }
+.wb-swatches { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); display: flex; gap: 8px; padding: 8px 10px; border-radius: 22px; }
+.wb-swatches button { width: 24px; height: 24px; padding: 0; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 1px 4px rgba(90, 70, 140, .2); cursor: pointer; }
+.wb-swatches button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--board-accent); }
+.wb-status { position: absolute; left: 16px; bottom: 20px; margin: 0; padding: 0 14px; height: 32px; line-height: 30px; border-radius: 16px; font-size: 12px; color: var(--board-muted); pointer-events: none; }
+.wb .fboard-camera-controls { right: 16px; bottom: 20px; height: 44px; border-radius: 22px; align-items: center; padding: 0 6px; }
+.wb .fboard-camera-controls button { color: var(--board-ink); }
+.wb .fboard-add-control { display: none; }
+.wb .fboard-object-actions { bottom: 84px; border-radius: 24px; }
+.wb .fboard-object-actions .fboard-action-icon:hover { background: rgba(154, 134, 227, .16); }
+.wb .fboard-context-menu button:hover:not(:disabled), .wb .fboard-camera-controls button:hover { background: rgba(154, 134, 227, .16); }
+.wb .fboard-context-menu { border-radius: 18px; }
+.wb .fboard-delete-options { bottom: 140px; border-radius: 18px; }
+/* Cards */
+.wb-sticky { height: 100%; padding: 18px; border-radius: inherit; border: 1px solid rgba(255, 255, 255, .7); box-shadow: 0 6px 20px rgba(120, 100, 170, .14), 0 1px 0 rgba(255, 255, 255, .6) inset; font: 15px/1.55 -apple-system, "SF Pro Text", system-ui, sans-serif; overflow: hidden; }
+.wb-sticky .fboard-editable { height: 100%; overflow: hidden; }
+.wb .fboard-item { --board-radius: 18px; }
+.wb .fboard-text-card { background: rgba(255, 255, 255, .86); border-color: rgba(255, 255, 255, .9); box-shadow: 0 6px 20px rgba(120, 100, 170, .12); }
+.wb .fboard-image-card { box-shadow: 0 6px 20px rgba(120, 100, 170, .16); }
+.wb .fboard-folder-back, .wb .fboard-folder-back::before { background: #d9cff3; }
+.wb .fboard-folder-lid { background: rgba(255, 255, 255, .72); border-color: rgba(255, 255, 255, .9); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 -2px 20px rgba(120, 100, 170, .12); }
+.wb .fboard-folder-label { font: 600 17px/1.2 -apple-system, "SF Pro Text", system-ui, sans-serif; }
+.wb .fboard-item[data-selected] { outline-color: var(--board-accent); }
+.wb .fboard-marquee { border-color: var(--board-accent); background: rgba(154, 134, 227, .12); }
+.wb .fboard-preview-close, .wb .fboard-image-tools { background: var(--glass); color: var(--board-ink); border-color: var(--glass-line); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+@media (max-width: 640px) {
+  .wb-top { left: 10px; right: 10px; top: 10px; }
+  .wb-dock { bottom: 14px; max-width: calc(100vw - 20px); }
+  .wb-tool span:not(.wb-sr), .wb .fboard-image-import button::after { display: none; }
+  .wb-tool, .wb .fboard-image-import button { padding: 0 !important; width: 42px; }
+  .wb-status { display: none; }
+  .wb .fboard-camera-controls { right: 10px; bottom: 76px; }
+  .wb .fboard-object-actions { bottom: 128px; }
+  .wb-swatches { bottom: 128px; }
+}
+@media (prefers-reduced-motion: reduce) { .wb-tool { transition: none; } }
