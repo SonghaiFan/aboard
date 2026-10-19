@@ -1,0 +1,46 @@
+{
+  "name": "@franklin-board/react",
+  "version": "0.1.0-alpha.0",
+  "type": "module",
+  "license": "MIT",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./core": {
+      "types": "./dist/core/index.d.ts",
+      "import": "./dist/core/index.js"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./rich-text": {
+      "types": "./dist/rich-text/index.d.ts",
+      "import": "./dist/rich-text/index.js"
+    }
+  },
+  "sideEffects": [
+    "**/*.css",
+    "./dist/chunk-*.js"
+  ],
+  "peerDependencies": {
+    "react": ">=18.3 <20",
+    "react-dom": ">=18.3 <20"
+  },
+  "dependencies": {
+    "lexical": "0.48.0",
+    "@lexical/rich-text": "0.48.0",
+    "@lexical/list": "0.48.0",
+    "@lexical/markdown": "0.48.0",
+    "@lexical/selection": "0.48.0",
+    "@lexical/history": "0.48.0",
+    "@lexical/link": "0.48.0",
+    "@lexical/code-core": "0.48.0"
+  }
+}

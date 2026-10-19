@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"], "jsx": "react-jsx",
+    "strict": true, "skipLibCheck": true, "declaration": true,
+    "rootDir": "packages/board/src", "outDir": "packages/board/dist",
+    "emitDeclarationOnly": true
+  },
+  "include": ["packages/board/src"]
+}
