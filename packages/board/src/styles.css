@@ -46,18 +46,31 @@
 @media (prefers-reduced-motion: reduce) { .fboard-folder-backing { transition: none; } }
 .fboard-marquee { position: absolute; border: 1px solid var(--board-accent); background: color-mix(in srgb, var(--board-accent) 10%, transparent); }
 .fboard-resize-grips { position: absolute; inset: 0; pointer-events: none; }
-.fboard-resize { position: absolute; width: 18px; height: 18px; border: 0; padding: 0; background: none; visibility: hidden; pointer-events: none; touch-action: none; }
-.fboard-resize::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--board-muted); }
-.fboard-item:hover:not([data-pocket="true"]) .fboard-resize, .fboard-item:focus-within .fboard-resize { visibility: visible; pointer-events: auto; }
-.fboard-resize:focus-visible { outline: 2px solid var(--board-accent); border-radius: 50%; }
-.fboard-resize-n { top: -9px; left: calc(50% - 9px); cursor: ns-resize; }
-.fboard-resize-s { bottom: -9px; left: calc(50% - 9px); cursor: ns-resize; }
-.fboard-resize-e { right: -9px; top: calc(50% - 9px); cursor: ew-resize; }
-.fboard-resize-w { left: -9px; top: calc(50% - 9px); cursor: ew-resize; }
-.fboard-resize-ne { right: -9px; top: -9px; cursor: nesw-resize; }
-.fboard-resize-nw { left: -9px; top: -9px; cursor: nwse-resize; }
-.fboard-resize-se { right: -9px; bottom: -9px; cursor: nwse-resize; }
-.fboard-resize-sw { left: -9px; bottom: -9px; cursor: nesw-resize; }
+/* Grips are thin ink marks just inside the card: arcs that follow the corner, bars on the edges.
+   Only the grip nearest the pointer fades in (data-grip, set by attachGripProximity). */
+.fboard-resize { position: absolute; width: 20px; height: 20px; border: 0; padding: 0; background: none; opacity: 0; pointer-events: none; touch-action: none; transition: opacity 120ms ease; }
+.fboard-resize::after { content: ""; position: absolute; border: 0 solid color-mix(in srgb, var(--board-ink) 88%, transparent); }
+.fboard-item:hover:not([data-pocket="true"]) .fboard-resize, .fboard-item:focus-within .fboard-resize { pointer-events: auto; }
+.fboard-item[data-grip="n"] .fboard-resize-n, .fboard-item[data-grip="s"] .fboard-resize-s, .fboard-item[data-grip="e"] .fboard-resize-e, .fboard-item[data-grip="w"] .fboard-resize-w,
+.fboard-item[data-grip="ne"] .fboard-resize-ne, .fboard-item[data-grip="nw"] .fboard-resize-nw, .fboard-item[data-grip="se"] .fboard-resize-se, .fboard-item[data-grip="sw"] .fboard-resize-sw,
+.fboard-resize:focus-visible { opacity: 1; }
+.fboard-resize:focus-visible { outline: 1.5px solid var(--board-accent); outline-offset: -2px; border-radius: 6px; }
+.fboard-resize-n, .fboard-resize-s { left: calc(50% - 10px); cursor: ns-resize; }
+.fboard-resize-e, .fboard-resize-w { top: calc(50% - 10px); cursor: ew-resize; }
+.fboard-resize-n { top: -4px; } .fboard-resize-s { bottom: -4px; } .fboard-resize-e { right: -4px; } .fboard-resize-w { left: -4px; }
+.fboard-resize-n::after, .fboard-resize-s::after { left: 1px; right: 1px; height: 0; border-top-width: 2px; border-radius: 2px; }
+.fboard-resize-n::after { top: 9px; } .fboard-resize-s::after { bottom: 9px; }
+.fboard-resize-e::after, .fboard-resize-w::after { top: 1px; bottom: 1px; width: 0; border-left-width: 2px; border-radius: 2px; }
+.fboard-resize-e::after { right: 9px; } .fboard-resize-w::after { left: 9px; }
+.fboard-resize-ne { right: -4px; top: -4px; cursor: nesw-resize; }
+.fboard-resize-nw { left: -4px; top: -4px; cursor: nwse-resize; }
+.fboard-resize-se { right: -4px; bottom: -4px; cursor: nwse-resize; }
+.fboard-resize-sw { left: -4px; bottom: -4px; cursor: nesw-resize; }
+.fboard-resize-ne::after, .fboard-resize-nw::after, .fboard-resize-se::after, .fboard-resize-sw::after { width: 9px; height: 9px; --grip-r: max(6px, calc(var(--board-card-radius, 16px) - 6px)); }
+.fboard-resize-nw::after { left: 10px; top: 10px; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: var(--grip-r); }
+.fboard-resize-ne::after { right: 10px; top: 10px; border-top-width: 2px; border-right-width: 2px; border-top-right-radius: var(--grip-r); }
+.fboard-resize-se::after { right: 10px; bottom: 10px; border-bottom-width: 2px; border-right-width: 2px; border-bottom-right-radius: var(--grip-r); }
+.fboard-resize-sw::after { left: 10px; bottom: 10px; border-bottom-width: 2px; border-left-width: 2px; border-bottom-left-radius: var(--grip-r); }
 .fboard-viewport[data-gesture="move"] .fboard-resize { visibility: hidden; pointer-events: none; }
 .fboard [hidden] { display: none !important; }
 .fboard-editable { cursor: default; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1em; }

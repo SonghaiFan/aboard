@@ -4,7 +4,7 @@ import { Context, SurfaceContext, useBoard } from "./context.js";
 export { useBoard, useBoardSnapshot } from "./context.js";
 import { FolderCard } from "./Containers.js";
 import { createController, type BoardController } from "./controller.js";
-import { attachShadowLight } from "./light.js";
+import { attachGripProximity, attachShadowLight } from "./light.js";
 
 export interface ItemComponentProps<D extends JsonValue = JsonValue> { item: BoardItem<D> }
 export interface ItemDefinition { validateData?: (data: JsonValue) => boolean; component: ComponentType<ItemComponentProps>; resizable?: boolean; lockAspectRatio?: boolean; preview?: boolean; editable?: boolean }
@@ -75,7 +75,7 @@ export function Board({ initialDocument, store: supplied, itemTypes, onCommit, c
     return () => controller.dispose();
   }, [store, snap, panInertia]);
   useLayoutEffect(() => onCommit && store.onCommit(onCommit), [store, onCommit]);
-  useLayoutEffect(() => attachShadowLight(root.current!, "[data-board-item]"), []);
+  useLayoutEffect(() => { const light = attachShadowLight(root.current!, "[data-board-item]"), grips = attachGripProximity(root.current!); return () => { light(); grips(); }; }, []);
   return <Context.Provider value={store}><SurfaceContext.Provider value={controller}>
     <div className={`fboard ${className}`} role="region" aria-label={label} data-preview={snapshot.previewId || undefined} onKeyDown={event => { if (event.key === "Escape" && !(event.target as Element).closest(".fboard-viewport")) { event.preventDefault(); store.back(); } }}>
       <div ref={root} className="fboard-viewport" tabIndex={0} aria-label={`${label} canvas`}>
