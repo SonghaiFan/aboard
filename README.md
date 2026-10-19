@@ -6,6 +6,7 @@ controls, spring motion and undo/redo.
 
 - Package: [`packages/board`](packages/board/README.md) (`@franklin-board/react`)
 - Playground: [`apps/playground`](apps/playground)
+- Standalone components (no board): [ExpandableCard, CardStack, ImageStack, CardFolder](docs/react-library-standalone.md)
 - Design notes: [`docs/`](docs/react-library-foundation.md)
 
 ## Develop

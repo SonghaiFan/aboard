@@ -377,3 +377,32 @@ test("folder space is session navigation; stacks close before returning and empt
   store.remove([id]);
   assert.equal(store.getSnapshot().spaceFolderId, null);
 });
+
+import { stackLayouts, folderLayouts, STACK_PADDING, FOLDER_PADDING } from "../packages/board/src/standalone/layouts";
+const sized = (id: string, width: number, height: number) => ({ id, width, height });
+test("standalone stack: pile keeps the board's depth offsets; open scatter is gapped and starts at the padding", () => {
+  const cards = [sized("a", 200, 150), sized("b", 160, 220), sized("c", 200, 150)];
+  const { closed, open } = stackLayouts(cards), pad = STACK_PADDING;
+  assert.deepEqual(closed.size, { width: 200 + 2 * pad, height: 220 + 2 * pad });
+  assert.equal(closed.poses.get("c")!.rotation, 0);
+  assert.equal(closed.poses.get("b")!.rotation, -2); assert.equal(closed.poses.get("a")!.rotation, 4);
+  assert.equal(closed.poses.get("a")!.x - closed.poses.get("c")!.x, 6);
+  const poses = cards.map(card => ({ ...open.poses.get(card.id)!, width: card.width, height: card.height }));
+  assert.equal(Math.min(...poses.map(p => p.x)), pad); assert.equal(Math.min(...poses.map(p => p.y)), pad);
+  assert.equal(open.size.width, Math.max(...poses.map(p => p.x + p.width)) + pad); assert.equal(open.size.height, Math.max(...poses.map(p => p.y + p.height)) + pad);
+  for (const [i, p] of poses.entries()) for (const q of poses.slice(i + 1)) assert.ok(p.x + p.width <= q.x || q.x + q.width <= p.x || p.y + p.height <= q.y || q.y + q.height <= p.y, "open cards do not overlap");
+  assert.deepEqual(stackLayouts([]).open.size, { width: 2 * pad, height: 2 * pad });
+});
+test("standalone folder: pocketed cards sit in the shell; the fan opens above it inside the box", () => {
+  const cards = [sized("a", 190, 150), sized("b", 190, 150), sized("c", 190, 150)], shell = { width: 240, height: 170 }, pad = FOLDER_PADDING;
+  const { closed, open } = folderLayouts(cards, shell);
+  assert.deepEqual(closed.shell, { x: pad, y: pad }); assert.deepEqual(closed.size, { width: 240 + 2 * pad, height: 170 + 2 * pad });
+  for (const card of cards) { const pose = closed.poses.get(card.id)!; assert.ok(pose.scale < 1 && pose.scale > 0); assert.ok(pose.y + card.height * (1 - pose.scale) / 2 <= closed.shell.y + 12); }
+  assert.ok(open.size.height > closed.size.height && open.shell.y > closed.shell.y, "folder drops to make room for the fan");
+  for (const card of cards) {
+    const pose = open.poses.get(card.id)!;
+    assert.equal(pose.scale, 1); assert.ok(pose.x >= pad - 1e-9 && pose.x + card.width <= open.size.width - pad + 1e-9);
+    assert.ok(pose.y >= pad - 1e-9 && pose.y + card.height <= open.shell.y, "fanned cards sit above the shell");
+  }
+  const empty = folderLayouts([], shell); assert.deepEqual(empty.open.size, empty.closed.size);
+});

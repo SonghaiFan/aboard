@@ -5,6 +5,7 @@ import { ActionButton, CameraControls, ObjectControls, type CreationOption, DOCU
 import "@franklin-board/react/styles.css";
 import "./style.css";
 import { TaskExample } from "./TaskExample.js";
+import { StandaloneExample } from "./Standalone.js";
 
 type CardData = { title: string; description: string; number: string };
 function IdeaCard({ item }: ItemComponentProps<CardData>) {
@@ -99,6 +100,7 @@ function App() {
     <ContainerExample />
     <ContentExample />
     <TaskExample />
+    <StandaloneExample />
     <section className="lower"><div className="notes"><p className="eyebrow">BUILT TO FIT YOUR APPLICATION</p><h2>One canvas.<br/>Your own vocabulary.</h2><p>These cards are ordinary React components. Their buttons keep local state while the board handles movement and history.</p><p>The second board has its own selection, camera and undo history. Unmount it, then bring it back.</p><button className="toggle" onClick={() => setMounted(value => !value)}>{mounted ? "Unmount" : "Mount"} second board</button></div><div className="second-wrap"><div className="workspace-heading"><span>05 — AN INDEPENDENT INSTANCE</span><span>{mounted ? "Connected" : "Unmounted"}</span></div><div className="second-board">{mounted ? <Board store={second} itemTypes={itemTypes} label="Independent board"><Toolbar /></Board> : <div className="empty">The instance has released its listeners and animations.</div>}</div></div></section>
     <footer><span>FRANKLIN BOARD</span><span>Library foundation · DOM cards · Physical motion</span></footer>
   </main>;

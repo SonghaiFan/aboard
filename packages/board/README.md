@@ -200,3 +200,14 @@ first paper height; an image, caption and optional rich `note` scroll together a
 one viewport, with no enclosing image paper. Ordinary wheel/touch scroll reads the paper; it does not zoom or move
 the canvas. Closing from a scrolled position unwinds scroll and geometry on the
 same retained surface, then returns to the original card.
+
+## Standalone components
+
+`ExpandableCard`, `CardStack`, `ImageStack` and `CardFolder` work without a `Board`, with the
+same springs and layouts. See [Standalone components](../../docs/react-library-standalone.md).
+
+```tsx
+<ExpandableCard width={280} height={396}><h2>Title</h2><p>Body</p></ExpandableCard>
+<ImageStack images={images} />
+<CardFolder title="Notes" cards={cards} />
+```

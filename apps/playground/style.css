@@ -29,3 +29,11 @@ a { color: inherit; text-decoration: none; } .wordmark { font-family: Georgia, s
 .fboard { --board-document-font: Unica, system-ui, sans-serif; }
 .board-toolbar { justify-content: flex-end; pointer-events: none; }
 .board-toolbar button { pointer-events: auto; }
+
+.standalone-example { margin-top: 44px; }
+.standalone-grid { display: flex; flex-wrap: wrap; gap: 48px 56px; align-items: flex-start; padding: 40px; background: var(--board-paper, #f4f1ea); border-radius: 12px; min-height: 480px; overflow-x: auto; }
+.standalone-grid figure { margin: 0; display: flex; flex-direction: column; gap: 18px; }
+.standalone-grid figcaption { font-size: 10px; letter-spacing: 1.1px; color: #74796f; text-transform: uppercase; }
+.demo-note { height: 100%; padding: 18px; background: #fcfbf8; border: 1px solid #d9dcd2; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+.demo-note h3 { margin: 0 0 8px; font: 18px/1.2 Georgia, serif; font-weight: normal; }
+.demo-note p { margin: 0; font-size: 12px; line-height: 1.6; color: #5d625a; }

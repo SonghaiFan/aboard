@@ -203,3 +203,46 @@
 .fboard:has(.fboard-viewport[data-gesture]) .fboard-object-actions { visibility: hidden; }
 
 .fboard-object-controls .fboard-add-control { border: 1px solid var(--board-line); border-radius: 50%; background: var(--board-surface); color: var(--board-ink); padding: 0; }
+
+/* ---- Standalone components: ExpandableCard, CardStack, ImageStack, CardFolder ----
+   Override the --board-* tokens on the component (className/style) to theme it. */
+.fboard-standalone { --board-paper: #f4f1ea; --board-surface: #fcfbf8; --board-ink: #262924; --board-muted: #777b73; --board-line: #d9dcd2; --board-accent: #315c45; --board-radius: 12px; position: relative; color: var(--board-ink); }
+.fboard-standalone, .fboard-standalone * { box-sizing: border-box; }
+.fboard-standalone [hidden] { display: none !important; }
+.fboard-xcard { flex: none; }
+.fboard-xcard-layer { display: contents; }
+.fboard-xcard-card { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--board-surface); border: 1px solid var(--board-line); border-radius: var(--fboard-radius, 16px); cursor: pointer; user-select: none; }
+.fboard-xcard-card:focus-visible { outline: 2px solid var(--board-accent); outline-offset: 3px; }
+.fboard-xcard-page { position: absolute; left: 0; top: 0; transform-origin: 0 0; font: 17px/1.75 var(--board-document-font, system-ui, sans-serif); }
+.fboard-xcard-page h1, .fboard-xcard-page h2 { margin: 0 0 24px; font-size: 36px; font-weight: 500; line-height: 1.2; letter-spacing: -1px; }
+.fboard-xcard-page p { margin: 0 0 1em; }
+.fboard-xcard[data-variant="image"] .fboard-xcard-card { background: transparent; border: 0; }
+.fboard-xcard-media { width: 100%; height: 100%; display: flex; flex-direction: column; border-radius: inherit; overflow: hidden; }
+.fboard-xcard-media .fboard-image-viewport { border-radius: inherit; }
+.fboard-xcard-media img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.fboard-xcard-extras { display: none; position: absolute; text-align: center; font: 17px/1.75 var(--board-document-font, system-ui, sans-serif); }
+.fboard-xcard-extras strong { display: block; font-weight: 500; margin-bottom: 8px; }
+.fboard-xcard-close { position: fixed; top: 20px; right: 20px; z-index: 2; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 1px solid var(--board-line); border-radius: 50%; background: var(--board-surface); color: var(--board-ink); font: 22px/1 system-ui, sans-serif; cursor: pointer; opacity: var(--fboard-reveal, 0); }
+.fboard-xcard-close:focus-visible { outline: 2px solid var(--board-accent); outline-offset: 3px; }
+/* The layer is promoted to the browser top layer while the card is in flight; [data-phase] also works without the Popover API. */
+.fboard-xcard-layer[data-phase] { display: block; position: fixed; inset: 0; z-index: 2147483000; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; overscroll-behavior: contain; overflow-anchor: none; color: var(--board-ink); background: color-mix(in srgb, var(--board-surface) calc(var(--fboard-reveal, 0) * 100%), transparent); }
+.fboard-xcard-layer[data-phase="open"] { overflow-y: auto; touch-action: pan-y; }
+.fboard-xcard-layer[data-phase]::after { content: ""; display: block; width: 1px; height: var(--fboard-extent, 100%); pointer-events: none; }
+.fboard-xcard-card[data-presenting] { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; cursor: auto; user-select: text; border-color: color-mix(in srgb, var(--board-line) calc((1 - var(--fboard-reveal, 0)) * 100%), transparent); }
+.fboard-xcard[data-variant="image"] .fboard-xcard-card[data-presenting] { overflow: visible; }
+.fboard-xcard-card[data-presenting] .fboard-xcard-extras { display: block; }
+.fboard-xcard-card[data-presenting] .fboard-image-viewport { touch-action: pan-y; }
+.fboard-xcard-card[data-presenting] .fboard-image-viewport[data-pannable="true"] { touch-action: none; }
+.fboard-xcard-card .fboard-image-tools { opacity: 0; }
+.fboard-xcard-card[data-presenting] .fboard-image-tools { opacity: var(--fboard-reveal, 0); }
+
+.fboard-motion-slot { position: absolute; left: 0; top: 0; transform-origin: center; will-change: transform; }
+.fboard-stack { display: block; width: fit-content; }
+.fboard-stack-box { position: relative; }
+.fboard-stack-hit { position: absolute; inset: 0; z-index: 1000; cursor: pointer; border-radius: 16px; }
+.fboard-stack-hit:focus-visible { outline: 2px solid var(--board-accent); outline-offset: -3px; }
+.fboard-stack-box > .fboard-stack-badge { top: 4px; right: 4px; z-index: 1001; }
+.fboard-folder-root { display: block; width: fit-content; }
+.fboard-folder-front { position: absolute; left: 0; top: 0; cursor: pointer; transform-origin: center; will-change: transform; border-radius: var(--board-radius); }
+.fboard-folder-front:focus-visible { outline: 2px solid var(--board-accent); outline-offset: 3px; }
+.fboard-folder-root .fboard-folder-backing { transition: none; }

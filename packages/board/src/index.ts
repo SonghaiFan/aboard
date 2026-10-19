@@ -11,3 +11,5 @@ export { ObjectControls, type CreationOption } from "./react/ObjectControls.js";
 export { CameraControls, useBoardCamera, type BoardCamera } from "./react/CameraControls.js";
 
 export { ActionButton } from "./react/ActionButton.js";
+
+export * from "./standalone/index.js";
