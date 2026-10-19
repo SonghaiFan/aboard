@@ -1,7 +1,7 @@
 /* Franklin whiteboard — one flat, monochrome design. Tokens first, then chrome, then cards. */
 .wb, .wb .fboard {
   --board-paper: transparent; --board-surface: #fafbfb; --board-ink: #1b1d1f; --board-muted: #868c91; --board-line: #d2d6d9; --board-accent: #1b1d1f; --board-guide: #1b1d1f; --board-radius: 3px; --board-card-radius: 3px;
-  --wb-bg: #eceeef; --hover: rgba(27, 29, 31, .07);
+  --wb-bg: #eceeef; --hover: rgba(27, 29, 31, .07); --board-scrim: color-mix(in srgb, #eceeef 55%, transparent);
   --tone-0: #fafbfb; --tone-1: #e0e3e5; --tone-2: #d0d4d7; --tone-3: #bfc4c8; --tone-4: #a9aeb2; --tone-5: #2b2e31;
   --font: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
 }

@@ -10,6 +10,22 @@ export function createPresentation(root: HTMLElement, world: HTMLElement, store:
   const nodes = new Map<string, HTMLElement>(), motions = new Map<string, PositionMotion>(), lids = new Map<string, PositionMotion>();
   const lidTimers = new Map<string, ReturnType<typeof setTimeout>>(), lidTargets = new Map<string, number>();
   const backings = new Map<string, HTMLElement>();
+  // Focus mode: one blurred veil over the rest of the board (never opacity dimming). It sits under an open
+  // folder's contents, and over the folder too when a stack is open. Neighbours give way on a spring.
+  const scrim = document.createElement("div");
+  scrim.className = "fboard-scrim"; scrim.setAttribute("aria-hidden", "true"); world.prepend(scrim);
+  const pushed = new Set<HTMLElement>(), pushTimers = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
+  const release = (node: HTMLElement) => {
+    if (!pushed.delete(node)) return;
+    node.classList.add("fboard-pushed", "fboard-releasing"); node.style.setProperty("--push-delay", "0ms"); node.style.translate = "0px 0px";
+    clearTimeout(pushTimers.get(node));
+    pushTimers.set(node, setTimeout(() => { if (!pushed.has(node)) { node.classList.remove("fboard-pushed", "fboard-releasing"); node.style.removeProperty("translate"); node.style.removeProperty("--push-delay"); } }, 800));
+  };
+  const nudge = (node: HTMLElement, x: number, y: number, delay: number) => {
+    clearTimeout(pushTimers.get(node)); pushed.add(node);
+    node.classList.add("fboard-pushed"); node.classList.remove("fboard-releasing");
+    node.style.setProperty("--push-delay", `${delay}ms`); node.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
+  };
   let flight: { id: string; opening: boolean; motion: ReturnType<typeof createPresentationMotion>; target: PresentationPose; sourceScale: number; closingExtent: number } | null = null;
   let origin = { x: 0, y: 0 }, previousOverflow = "";
   /** Corner radius is a theme token, read once per flight. */
@@ -224,6 +240,30 @@ export function createPresentation(root: HTMLElement, world: HTMLElement, store:
       else { root.dataset.presentationPhase = "open"; scrollReading(); }
     });
   };
+  /** Veil and push for the current focus level; nearest neighbours move first, up to 56 units. */
+  const focus = (state: BoardSnapshot) => {
+    const stackOpen = state.openStackId, folderOpen = state.openFolderId, active = !!(stackOpen || folderOpen) && !state.spaceFolderId;
+    scrim.classList.toggle("on", active); scrim.style.zIndex = stackOpen ? "2999" : "1999";
+    const everything = () => { for (const node of [...nodes.values(), ...backings.values()]) release(node); };
+    if (!active || reduced.matches) { everything(); return; }
+    const members = state.document.items.filter(item => stackOpen ? item.stackId === stackOpen : item.id === folderOpen || item.folderId === folderOpen);
+    const ids = new Set(members.map(item => item.id));
+    const box = boundsOf(members.flatMap(item => { const pose = layout.get(item.id); return pose ? [{ ...pose, width: item.width, height: item.height }] : []; }));
+    if (!box) { everything(); return; }
+    const cx = box.x + box.width / 2, cy = box.y + box.height / 2, reach = Math.hypot(box.width, box.height) / 2;
+    for (const item of state.document.items) {
+      const node = nodes.get(item.id), backing = backings.get(item.id); if (!node) continue;
+      if (ids.has(item.id) || item.id === flight?.id) { release(node); if (backing) release(backing); continue; }
+      // Pocketed cards travel with their folder.
+      const anchor = item.folderId && item.folderId !== folderOpen ? state.document.items.find(folder => folder.id === item.folderId) ?? item : item;
+      const pose = layout.get(anchor.id); if (!pose) continue;
+      const dx = pose.x + anchor.width / 2 - cx, dy = pose.y + anchor.height / 2 - cy, distance = Math.hypot(dx, dy) || 1;
+      const falloff = Math.max(0, 1 - Math.max(0, distance - reach) / (reach * 2.4)), amount = 56 * falloff * falloff;
+      if (amount < 2) { release(node); if (backing) release(backing); continue; }
+      const delay = Math.round(Math.min(120, Math.max(0, distance - reach) * .12));
+      nudge(node, dx / distance * amount, dy / distance * amount, delay); if (backing) nudge(backing, dx / distance * amount, dy / distance * amount, delay);
+    }
+  };
   const spaceCameras = new Map<string, Pose>();
   let parentSpaceCamera: Pose | null = null;
   const sync = (force = false) => {
@@ -263,6 +303,7 @@ export function createPresentation(root: HTMLElement, world: HTMLElement, store:
       const unfolding = folderChanged && item.folderId === next.openFolderId;
       motions.get(item.id)?.to(geometry(item), reduced.matches, folderChanged ? { spring: containerSpring(folding ? "refold" : "unfold"), preserveVelocity: !folding && !unfolding } : {});
     });
+    focus(next);
     last = next;
   };
   const restore = (ids: string[], pull = false) => {
@@ -367,6 +408,6 @@ export function createPresentation(root: HTMLElement, world: HTMLElement, store:
       return () => { motion.dispose(); clearTimeout(lidTimers.get(id)); lidTimers.delete(id); lidTargets.delete(id); lids.get(id)?.dispose(); lids.delete(id); if (motions.get(id) === motion) { motions.delete(id); nodes.delete(id); backings.delete(id); } };
     },
     finish() { stopFiling(); if (!flight) cameraMotion.finish(); motions.forEach((motion, id) => { if (id !== flight?.id) motion.finish(); }); flight?.motion.finish(); lidTimers.forEach(clearTimeout); lidTimers.clear(); lids.forEach((motion, id) => motion.to({ x: lidTargets.get(id) ?? 0, y: 0 }, true)); },
-    dispose() { cameraListeners.clear(); window.removeEventListener("resize", resizeDocuments); releaseFullView(); readingObserver.disconnect(); root.removeEventListener("scroll", scrollReading); resetFiling(); lidTimers.forEach(clearTimeout); lidTimers.clear(); lidTargets.clear(); cameraMotion.dispose(); motions.forEach(motion => motion.dispose()); lids.forEach(motion => motion.dispose()); motions.clear(); nodes.clear(); lids.clear(); backings.clear(); },
+    dispose() { scrim.remove(); pushTimers.forEach(clearTimeout); pushTimers.clear(); pushed.clear(); cameraListeners.clear(); window.removeEventListener("resize", resizeDocuments); releaseFullView(); readingObserver.disconnect(); root.removeEventListener("scroll", scrollReading); resetFiling(); lidTimers.forEach(clearTimeout); lidTimers.clear(); lidTargets.clear(); cameraMotion.dispose(); motions.forEach(motion => motion.dispose()); lids.forEach(motion => motion.dispose()); motions.clear(); nodes.clear(); lids.clear(); backings.clear(); },
   };
 }

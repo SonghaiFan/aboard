@@ -427,3 +427,14 @@ test("stacks pile largest underneath, every sheet pinned at one top-edge point, 
   assert.deepEqual([2, 4, 5, 9].map(stackClipKind), ["paper", "paper", "binder", "binder"], "paperclip under five sheets, binder clip from five");
   assert.equal(stackClipAnchor({ width: 60 }), 30); assert.equal(stackClipAnchor({ width: 300 }), 72);
 });
+
+import { folderFanLayout as arcFan } from "../packages/board/src/core";
+test("folder fan bows along an arc: the middle card is highest, outer cards tilt outward symmetrically", () => {
+  const folder = { id: "f", type: "folder", kind: "folder" as const, x: 0, y: 0, width: 240, height: 170, data: null };
+  const cards = ["a", "b", "c", "d", "e"].map(id => ({ id, type: "card", x: 0, y: 0, width: 160, height: 120, data: null }));
+  const fan = arcFan(folder, cards), poses = cards.map(card => fan.get(card.id)!).sort((p, q) => p.x - q.x);
+  assert.equal(poses[2].rotation, 0); assert.ok(poses[2].y < poses[0].y && poses[2].y < poses[4].y, "middle card rides highest");
+  assert.ok(poses[0].rotation < 0 && poses[4].rotation > 0, "left tilts left, right tilts right");
+  assert.equal(poses[0].rotation, -poses[4].rotation); assert.ok(Math.abs(poses[4].rotation) <= 10);
+  assert.equal(fan.get("a")!.rotation === 0 && cards.length === 1, false);
+});

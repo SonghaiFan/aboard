@@ -26,7 +26,6 @@
 .fboard-ui > * { pointer-events: auto; }
 .fboard-unknown { height: 100%; padding: 16px; background: var(--board-surface); border: 1px solid var(--board-line); border-radius: inherit; }
 .fboard-item { transform-origin: center; transition: opacity 150ms ease; }
-.fboard-item[data-muted="true"] { opacity: .12; }
 .fboard-item[data-drop-target="true"] { outline: 2px solid var(--board-guide); outline-offset: 5px; }
 .fboard-item:focus-visible { outline: 2px solid var(--board-accent); outline-offset: 3px; }
 .fboard-folder-shell { position: absolute; inset: 0; }
@@ -42,7 +41,6 @@
 .fboard-viewport[data-drop-hint]::after { content: attr(data-drop-hint); }
 @media (prefers-reduced-motion: reduce) { .fboard-item { transition: none; } }
 .fboard-folder-backing { position: absolute; left: 0; top: 0; pointer-events: none; transform-origin: center; transition: opacity 150ms ease; }
-.fboard-folder-backing[data-muted="true"] { opacity: .12; }
 @media (prefers-reduced-motion: reduce) { .fboard-folder-backing { transition: none; } }
 .fboard-marquee { position: absolute; border: 1px solid var(--board-accent); background: color-mix(in srgb, var(--board-accent) 10%, transparent); }
 .fboard-resize-grips { position: absolute; inset: 0; pointer-events: none; }
@@ -134,7 +132,6 @@
 .fboard-viewport:popover-open { position: fixed; inset: 0; margin: 0; padding: 0; border: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; border-radius: 0; background: transparent; color: var(--board-ink); }
 .fboard-viewport:popover-open::backdrop { background: var(--board-surface); opacity: var(--board-presentation-reveal, 0); }
 .fboard-viewport[data-fullview] .fboard-item:not([data-presenting]), .fboard-viewport[data-fullview] .fboard-folder-backing { opacity: calc((1 - var(--board-presentation-reveal, 0)) * var(--board-rest-opacity, 1)); transition: none; }
-.fboard-item[data-muted="true"] { --board-rest-opacity: .12; }
 .fboard-item { border-radius: var(--board-card-radius); }
 .fboard-image-card, .fboard-image-viewport, .fboard-image-viewport img { border-radius: inherit; }
 .fboard-item > div:has(> .fboard-image-card), .fboard-item > div:has(> .fboard-text-card) { border-radius: inherit; }
@@ -327,3 +324,12 @@
 .fboard-viewport[data-gesture="move"] .fboard-item[data-pile="upper"][data-selected]:not(.fboard-folder) { box-shadow: var(--board-shadow-1); }
 /* A folder lifts through its shell. */
 .fboard-viewport[data-gesture="move"] .fboard-item.fboard-folder[data-selected] .fboard-folder-lid { box-shadow: var(--board-shadow-4); transition-duration: 140ms; }
+
+/* Focus mode (syuze): an open folder or stack puts one blurred, canvas-tinted veil over the rest of the
+   board instead of fading it; neighbours are nudged away on a spring and glide back on a softer curve.
+   The push uses the individual `translate` property, so it adds to the motion's own transform. */
+.fboard-scrim { position: absolute; left: -100000px; top: -100000px; width: 200000px; height: 200000px; pointer-events: none; opacity: 0; background: var(--board-scrim, color-mix(in srgb, var(--board-paper) 55%, transparent)); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: opacity 220ms ease; }
+.fboard-scrim.on { opacity: 1; }
+:is(.fboard-item, .fboard-folder-backing).fboard-pushed { transition: translate 560ms cubic-bezier(.3, 1.3, .5, 1) var(--push-delay, 0ms), box-shadow 260ms var(--board-ease-lift), opacity 150ms ease; }
+:is(.fboard-item, .fboard-folder-backing).fboard-pushed.fboard-releasing { transition: translate 520ms cubic-bezier(.25, .8, .3, 1), box-shadow 260ms var(--board-ease-lift), opacity 150ms ease; }
+@media (prefers-reduced-motion: reduce) { .fboard-scrim, :is(.fboard-item, .fboard-folder-backing).fboard-pushed { transition: none; } }

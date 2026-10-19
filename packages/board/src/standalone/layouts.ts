@@ -30,7 +30,7 @@ export function folderLayouts(cards: readonly CardSize[], folder: { width: numbe
   const pocket = new Map<string, Pose>();
   cards.forEach((card, rank) => pocket.set(card.id, folderPocket(asItem(card), frame(pad, pad), rank)));
   const fan = folderFanLayout(frame(0, 0), cards.map(card => asItem(card)));
-  const bounds = boundsOf([{ x: 0, y: 0, ...folder }, ...cards.map(card => ({ ...fan.get(card.id)!, width: card.width, height: card.height }))]) ?? none;
+  const bounds = boundsOf([{ x: 0, y: 0, ...folder }, ...cards.map(card => poseBounds(fan.get(card.id)!, card.width, card.height))]) ?? none;
   const dx = pad - bounds.x, dy = pad - bounds.y, open = new Map<string, Pose>();
   for (const card of cards) { const pose = fan.get(card.id)!; open.set(card.id, { ...pose, x: pose.x + dx, y: pose.y + dy }); }
   return {

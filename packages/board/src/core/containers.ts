@@ -10,7 +10,7 @@ export function boundsOf(items: Bounds[]): Bounds | null {
   const left = Math.min(...items.map(item => item.x)), top = Math.min(...items.map(item => item.y));
   return { x: left, y: top, width: Math.max(...items.map(item => item.x + item.width)) - left, height: Math.max(...items.map(item => item.y + item.height)) - top };
 }
-/** Ported from the retained legacy model: narrowing, centred rows, no size changes. */
+/** Narrowing, centred rows that bow upward along an arc, each card tilted to follow it; sizes unchanged. */
 export function folderFanLayout(folder: BoardItem, items: BoardItem[]): Map<string, Pose> {
   const layout = new Map<string, Pose>(), gap = 20;
   const remaining = items.map((item, index) => ({ item, index })).sort((a, b) => b.item.width * b.item.height - a.item.width * a.item.height || a.index - b.index).map(entry => entry.item);
@@ -29,12 +29,14 @@ export function folderFanLayout(folder: BoardItem, items: BoardItem[]): Map<stri
   }
   let bottom = folder.y - 24;
   for (const row of rows) {
+    // Each row bows upward along an arc and every card tilts with it, like a hand of cards.
     const center = folder.x + folder.width / 2, radius = (row.width - (row.items[0].width + row.items.at(-1)!.width) / 2) / 2;
-    const rise = row.items.length > 1 ? Math.min(12, row.width * .012) : 0;
+    const rise = row.items.length > 1 ? Math.min(40, row.width * .05) : 0;
     let x = center - row.width / 2;
     for (const item of row.items) {
       const t = radius ? Math.max(-1, Math.min(1, (x + item.width / 2 - center) / radius)) : 0;
-      layout.set(item.id, { x, y: bottom - item.height - rise * (1 - t * t), scale: 1, rotation: 0 });
+      const tilt = radius ? Math.max(-10, Math.min(10, Math.atan2(2 * rise * t, radius) * 180 / Math.PI)) : 0;
+      layout.set(item.id, { x, y: bottom - item.height - rise * (1 - t * t), scale: 1, rotation: Math.round(tilt * 10) / 10 });
       x += item.width + gap;
     }
     bottom -= row.height + 24 + rise;
@@ -92,7 +94,7 @@ export function layoutBoard(doc: BoardDocument, openFolderId: string | null, ope
     for (const item of children) {
       const group = item.stackId ? groups.get(item.stackId)! : [item], top = group.at(-1)!;
       const slot = slots.get(top.id)!, topPose = layout.get(top.id)!, original = layout.get(item.id)!;
-      layout.set(item.id, { ...original, x: original.x + slot.x - topPose.x, y: original.y + slot.y - topPose.y });
+      layout.set(item.id, { ...original, x: original.x + slot.x - topPose.x, y: original.y + slot.y - topPose.y, rotation: slot.rotation });
       // Update the representative last (array order), so every member shares the same offset.
     }
   }
