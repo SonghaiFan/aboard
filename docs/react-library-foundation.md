@@ -2,11 +2,9 @@
 
 ## Scope and lineage
 
-The new library is built from scratch under `packages/board`. The legacy `src/`,
-`index.html`, tests, build and server are retained unchanged at the worktree base
-`d10e490`. The source checkout has uncommitted folder-filing changes; those were
-not copied or modified. The comparison route represents the committed baseline,
-not every uncommitted experiment in the original checkout. syuze is untouched.
+The library is built from scratch under `packages/board`. The vanilla-JS mock it
+was derived from is archived at git tag `archive/legacy-spatial-mock` and is no
+longer in the tree; "legacy" in these docs refers to it.
 
 Text editing, image import and retained previews are documented in
 `react-library-content.md`.
@@ -18,16 +16,13 @@ comparisons and interaction tests cover these contracts. This does not establish
 ## Run
 
 ```sh
-npm ci
-npm run dev:library
+npm install
+npm run dev
 ```
 
 - `http://127.0.0.1:4180/`: React playground with independent boards and a Folder/Stack example at `/#containers`.
-- `http://127.0.0.1:4180/legacy/`: committed legacy board for comparison.
-- Existing `npm run dev` still serves the legacy board on 4173.
-- `npm run typecheck:library`: library and playground TypeScript checks.
-- `npm run test:library`: ESM/declaration build and pure-core tests.
-- `npm test`: original 29 model/geometry/motion tests.
+- `npm run typecheck`: library and playground TypeScript checks.
+- `npm test`: ESM/declaration build and pure-core tests.
 
 The development command builds once. Restart it after edits (hot reload is not
 part of this foundation). The library build excludes React. The playground imports
@@ -43,7 +38,7 @@ playwright-cli -s=franklin-library run-code --filename library-tests/browser-smo
 The scenario keeps the existing page's storage intact and closes its own context.
 It exercises real pointer/keyboard input, persistence, retained shell/content,
 React local state, two instances, repeated mount/unmount under StrictMode, cleanup,
-reduced motion, phone-width layout and the legacy route.
+reduced motion and phone-width layout.
 
 ## Ownership
 

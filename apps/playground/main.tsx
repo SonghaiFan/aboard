@@ -92,7 +92,7 @@ function App() {
     catch { setStatus("Save failed. Your board remains in this page."); }
   }, []);
   const restore = () => { const result = readSaved(); store.load(result.document); setStatus(result.status); };
-  return <main><header><a className="wordmark" href="/">franklin<span>board</span></a><div className="header-links"><span className="version">REACT LIBRARY / 0.1</span><a href="/legacy/" target="_blank" rel="noreferrer">Open legacy ↗</a></div></header>
+  return <main><header><a className="wordmark" href="/">franklin<span>board</span></a><div className="header-links"><span className="version">REACT LIBRARY / 0.1</span></div></header>
     <section className="intro"><div><p className="eyebrow">A SMALL FOUNDATION. ROOM TO GROW.</p><h1>Space for your<br/><em>next idea.</em></h1></div><p className="intro-copy">Your components. One continuous canvas.<br/>Move a card, catch an edge, undo a thought.<br/>Everything keeps its place.</p></section>
     <section className="workspace"><div className="workspace-heading"><span>01 — THE WORKING CANVAS</span><span role="status">{status}</span></div><div className="main-board"><Board store={store} itemTypes={itemTypes} onCommit={commit} label="Working board"><Toolbar /></Board></div>
       <div className="workspace-footer"><span>Drag background to select · Drag card edges to resize · Alt bypasses snap · ⌘/Ctrl Z undo · Scroll to pan · Pinch to zoom</span><button onClick={restore}>Restore saved board</button></div></section>

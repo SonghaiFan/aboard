@@ -63,24 +63,12 @@ test("spring starts at visible geometry with input velocity and settles", () => 
   assert.ok(Math.abs(settled.velocity) < .001);
 });
 
-// Numeric parity uses the retained reference directly; no runtime legacy import.
-import { folderFanLayout, stackScatterLayout, layoutBoard, pullShouldDetach } from "../packages/board/src/core/containers";
-import { containerSpring } from "../packages/board/src/motion/spring";
-import { folderFanLayout as legacyFan, stackScatterLayout as legacyScatter } from "../src/model.js";
-import { nativeMotionSpring, nativePullShouldDetach } from "../src/spring.js";
+import { layoutBoard } from "../packages/board/src/core/containers";
 const containers = (): BoardDocument => ({ version: 1, items: [
   { id: "folder", type: "folder", kind: "folder", x: 300, y: 500, width: 240, height: 170, data: null },
   ...fixture().items,
   { id: "c", type: "custom", x: 400, y: 40, width: 160, height: 120, data: null },
 ] });
-test("folder and stack layouts match legacy geometry, including mixed sizes", () => {
-  const doc = containers(), folder = doc.items[0], cards = doc.items.slice(1);
-  const compare = (a: Map<string, any>, b: Map<string, any>) => { for (const [id, pose] of a) for (const key of ["x", "y"]) assert.equal(pose[key], b.get(id)[key]); };
-  compare(folderFanLayout(folder, cards), legacyFan(folder, cards));
-  compare(stackScatterLayout(cards), legacyScatter(cards));
-  for (const kind of ["unfold", "refold", "pullReturn", "dropGather", "dropSink", "lidOpen", "lidClose"] as const) assert.deepEqual(containerSpring(kind), nativeMotionSpring(kind, () => .5));
-  for (const [ms, x, zoom] of [[800, 500, 1], [801, 1, 1], [10, 501, 1], [10, 251, 2], [10, 100, .5]]) assert.equal(pullShouldDetach(ms, x, 0, zoom), nativePullShouldDetach(ms, x, 0, zoom));
-});
 test("file a whole stack atomically; folder-local data and undo roundtrip", () => {
   const store = createBoardStore(containers()), events: string[] = [];
   const stack = store.stack(["a", "b"]);
@@ -163,14 +151,7 @@ test("size transactions preserve data and membership, validate atomically and un
   store.undo(); assert.deepEqual(store.getSnapshot().document, before); store.redo(); assert.deepEqual(store.getSnapshot().document, resized);
 });
 
-import { resizeCard as legacyResize } from "../src/model.js";
-import { resizeCard, visualBounds, rectIntersects, type ResizeDirection } from "../packages/board/src/core";
-test("all eight resize grips match legacy anchors, limits and aspect projection under rotation", () => {
-  for (const rotation of [0, 27, -68]) for (const direction of ["n", "ne", "e", "se", "s", "sw", "w", "nw"] as ResizeDirection[]) for (const lock of [false, true]) for (const delta of [-9000, -40, 60, 9000]) {
-    const item = { x: 41, y: 57, width: 320, height: 180, rotation };
-    assert.deepEqual(resizeCard(item, direction, delta, delta / 2, lock), legacyResize(item, direction, delta, delta / 2, lock));
-  }
-});
+import { visualBounds, rectIntersects } from "../packages/board/src/core";
 test("marquee intersects scaled rotated visual bounds including partial edge hits", () => {
   const bounds = visualBounds({ x: 10, y: 20, width: 100, height: 80, scale: 2, rotation: 90 });
   assert.ok(Math.abs(bounds.width - 160) < 1e-8); assert.ok(Math.abs(bounds.height - 200) < 1e-8);
@@ -250,8 +231,6 @@ test("corner modes persist atomically and undo restores legacy defaults", () => 
 });
 
 import { fullViewTarget, screenCardPose } from "../packages/board/src/core/presentation";
-import { createPresentationMotion } from "../packages/board/src/motion/presentation";
-import { createPresentationMotion as legacyPresentationMotion } from "../src/presentation-motion.js";
 test("full-view destinations fit original paper geometry and preserve image pixels and corner modes", () => {
   const document = { ...fixture().items[0], type: "text", width: 280, height: 396, radiusKind: 0 as const };
   const paper = fullViewTarget(document, { width: 1400, height: 1100 });
@@ -264,33 +243,6 @@ test("full-view destinations fit original paper geometry and preserve image pixe
   assert.equal(narrow.width, 342); assert.ok(Math.abs(narrow.height - 213.75) < 1e-9); assert.equal(narrow.x, 24); assert.equal(narrow.y, (844 - narrow.height) / 2);
   const anchor = screenCardPose({ x: 120, y: 80, width: 200, height: 100, scale: .6, rotation: 90 }, 16, { x: 40, y: 30, zoom: .5 }, { x: 70, y: -100 });
   assert.deepEqual(anchor, { x: 235, y: -35, width: 60, height: 30, rotation: 90, radius: 4.8, reveal: 0, scroll: 0 });
-});
-test("presentation samples match the actual legacy motion through opening, reversal and dismissal", () => {
-  let now = 0, nextId = 0; const frames = new Map<number, FrameRequestCallback>();
-  const descriptors = new Map<string, PropertyDescriptor | undefined>();
-  const globals = { requestAnimationFrame: (callback: FrameRequestCallback) => { frames.set(++nextId, callback); return nextId; }, cancelAnimationFrame: (id: number) => { frames.delete(id); }, matchMedia: () => ({ matches: false }) };
-  for (const [key, value] of Object.entries(globals)) { descriptors.set(key, Object.getOwnPropertyDescriptor(globalThis, key)); Object.defineProperty(globalThis, key, { configurable: true, value }); }
-  const clock = Object.getOwnPropertyDescriptor(performance, "now"); Object.defineProperty(performance, "now", { configurable: true, value: () => now });
-  const from = { x: 100, y: 220, width: 280, height: 396, rotation: -7, radius: 8, reveal: 0, scroll: 0 };
-  const to = { x: 320, y: 0, width: 760, height: 1075, rotation: 0, radius: 16, reveal: 1, scroll: 0 };
-  let actual = { ...from }, expected = { ...from }, finished = false;
-  const motion = createPresentationMotion(from, pose => { actual = { ...pose }; });
-  const reference = legacyPresentationMotion(() => expected, () => {});
-  const compare = () => { for (const key of Object.keys(from) as (keyof typeof from)[]) assert.ok(Math.abs(actual[key] - expected[key]) < 1e-8, `${key}: ${actual[key]} / ${expected[key]}`); };
-  const step = (time: number) => { now = time; const pending = [...frames.values()]; frames.clear(); pending.forEach(callback => callback(now)); compare(); };
-  try {
-    motion.to(to, true, false); reference.run(to); compare();
-    for (const time of [16, 80, 160]) step(time);
-    const interrupted = { ...actual }; motion.to(from, false, false); reference.run(from, { opening: false }); compare(); assert.deepEqual(actual, interrupted);
-    step(220); step(260);
-    motion.to(to, true, false); reference.run(to); compare(); step(340); step(1000); step(1800);
-    motion.to(from, false, false, () => { finished = true; }); reference.run(from, { opening: false }); compare(); step(1900); step(2600); step(3400);
-    assert.deepEqual(actual, from); assert.equal(finished, true); assert.equal(frames.size, 0);
-  } finally {
-    motion.dispose(); reference.cancel();
-    if (clock) Object.defineProperty(performance, "now", clock); else Reflect.deleteProperty(performance, "now");
-    for (const [key, descriptor] of descriptors) { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else Reflect.deleteProperty(globalThis, key); }
-  }
 });
 
 import { BoardValidationError } from "../packages/board/src/core";

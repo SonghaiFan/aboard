@@ -1,17 +1,13 @@
 {
-  "name": "spatial-learning-canvas",
+  "name": "franklin-board",
   "private": true,
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "node server.mjs",
-    "start": "node server.mjs",
-    "test": "node --test tests/*.test.js",
-    "build": "node scripts/build-editor.mjs",
-    "build:library": "node scripts/build-library.mjs",
-    "dev:library": "npm run build:library && npm run build && node scripts/serve-library.mjs",
-    "typecheck:library": "tsc -p tsconfig.playground.json",
-    "test:library": "npm run build:library && node --test output/library-tests/core.test.mjs"
+    "dev": "npm run build && node scripts/serve-library.mjs",
+    "build": "node scripts/build-library.mjs",
+    "typecheck": "tsc -p tsconfig.playground.json",
+    "test": "npm run build && node --test output/library-tests/core.test.mjs"
   },
   "dependencies": {
     "@lexical/code-core": "^0.48.0",
@@ -21,8 +17,6 @@
     "@lexical/markdown": "^0.48.0",
     "@lexical/rich-text": "^0.48.0",
     "@lexical/selection": "^0.48.0",
-    "@mdxeditor/editor": "^4.3.3",
-    "@mdxeditor/gurx": "^1.2.4",
     "lexical": "^0.48.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
