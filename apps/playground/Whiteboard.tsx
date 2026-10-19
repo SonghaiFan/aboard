@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { RichTextCard, RichImageCard } from "@franklin-board/react/rich-text";
 import { Board, CameraControls, DOCUMENT_SIZE, EditableText, ImageImport, ObjectControls, createBoardStore, defineItemType, useBoard, useBoardCamera, useBoardSnapshot, validateDocument,
   type BoardCommit, type BoardDocument, type CreationOption, type ItemComponentProps } from "@franklin-board/react";
@@ -72,25 +72,41 @@ function Chrome({ status, notify }: { status: string; notify: (message: string) 
     <p className="wb-status" role="status">{status}</p>
   </>;
 }
-function readSaved(): { document: BoardDocument; status: string } {
-  try { const saved = localStorage.getItem(KEY); return { document: saved ? validateDocument(JSON.parse(saved)) : starter, status: SAVED }; }
+function readSaved(key: string): { document: BoardDocument; status: string } {
+  try { const saved = localStorage.getItem(key); return { document: saved ? validateDocument(JSON.parse(saved)) : starter, status: SAVED }; }
   catch { return { document: starter, status: "Could not read your saved board" }; }
 }
-export function Whiteboard() {
-  const [loaded] = useState(readSaved), [store] = useState(() => createBoardStore(loaded.document));
+export interface WhiteboardProps {
+  /** Seed the board instead of restoring it; used by the dev-only stress mode. */
+  initialDocument?: BoardDocument;
+  storageKey?: string;
+  /** Called after every save attempt with its cost. */
+  onSave?: (timing: { stringify: number; setItem: number; bytes: number; ok: boolean }) => void;
+  children?: ReactNode;
+}
+export function Whiteboard({ initialDocument, storageKey = KEY, onSave, children }: WhiteboardProps = {}) {
+  const [loaded] = useState(() => initialDocument ? { document: initialDocument, status: SAVED } : readSaved(storageKey)), [store] = useState(() => createBoardStore(loaded.document));
   const [status, setStatus] = useState(loaded.status), timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const notify = useCallback((message: string) => { setStatus(message); clearTimeout(timer.current); timer.current = setTimeout(() => setStatus(SAVED), 2600); }, []);
   const save = useCallback((event: BoardCommit) => {
-    try { localStorage.setItem(KEY, JSON.stringify(event.document)); if (event.source !== "external") setStatus(SAVED); }
-    catch { setStatus("Browser storage is full — download a backup"); }
-  }, []);
+    let start = performance.now(), stringify = 0, json = "";
+    try {
+      json = JSON.stringify(event.document); stringify = performance.now() - start; start = performance.now();
+      localStorage.setItem(storageKey, json); if (event.source !== "external") setStatus(SAVED);
+      onSave?.({ stringify, setItem: performance.now() - start, bytes: json.length, ok: true });
+    } catch {
+      setStatus("Browser storage is full — download a backup");
+      onSave?.({ stringify, setItem: performance.now() - start, bytes: json.length, ok: false });
+    }
+  }, [storageKey, onSave]);
   useEffect(() => () => clearTimeout(timer.current), []);
   return <div className="wb">
     <Board store={store} itemTypes={itemTypes} onCommit={save} label="Whiteboard">
       <ObjectControls creation={creation} doubleClickCreate="Note" />
       <CameraControls />
       <Chrome status={status} notify={notify} />
+      {children}
     </Board>
   </div>;
 }

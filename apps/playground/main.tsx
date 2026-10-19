@@ -7,6 +7,8 @@ import "./style.css";
 import { TaskExample } from "./TaskExample.js";
 import { StandaloneExample } from "./Standalone.js";
 import { Whiteboard } from "./Whiteboard.js";
+import { StressBoard } from "./StressBoard.js";
+import { stressConfig } from "./stress.js";
 
 type CardData = { title: string; description: string; number: string };
 function IdeaCard({ item }: ItemComponentProps<CardData>) {
@@ -112,4 +114,5 @@ function App() {
   useEffect(() => { const sync = () => setLibrary(showcase()); window.addEventListener("hashchange", sync); return () => window.removeEventListener("hashchange", sync); }, []);
   return library ? <Showcase /> : <Whiteboard />;
 }
-createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
+const stress = stressConfig();
+createRoot(document.getElementById("root")!).render(<StrictMode>{stress ? <StressBoard config={stress} /> : <App />}</StrictMode>);
