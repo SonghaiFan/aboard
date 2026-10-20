@@ -12,11 +12,11 @@ import { fileText, writeBoard, type BoardState, type Layout } from "./folder.js"
 import { LAYOUT, boardsChanged, changesBetween, commit, dirty, ensureRepo, fileAt, head, known, markSeen, personName, seenBy } from "./git.js";
 import { createMcpDispatcher, type McpSession } from "./mcp.js";
 import { mcpCall, mcpInstructions, mcpTools, runVerb, type VerbIO } from "./verbs.js";
-import { boardName, listBoards, moveAcross, resolveBoard, settle as settleBoard } from "./boards.js";
+import { DEFAULT_BOARD, boardName, boardSummaries, createBoard, gatherRoot, listBoards, moveAcross, resolveBoard, settle as settleBoard } from "./boards.js";
 
 export const SERVER_INFO = { name: "a-board", title: "a-board", version: "0.4.0" };
 const OUTSIDE = "Outside Aboard";
-const BOARD_ARG = { type: "string", description: 'Which board: "home" (the default, the root of ~/Aboard) or an "A-…" board such as "A-demo".' };
+const BOARD_ARG = { type: "string", description: 'Which board: an "A-…" folder in ~/Aboard such as "A-Trip" ("Trip" works too). Default A-Demo.' };
 /** The engine's tools, each taking `board`: what the a-board commands call underneath (/agent/call). */
 export const tools: AgentTool[] = baseTools.map(tool => ({ ...tool, inputSchema: { ...tool.inputSchema, properties: { board: BOARD_ARG, ...(tool.inputSchema.properties as Record<string, unknown>) } } }));
 export const instructions = baseInstructions;
@@ -35,19 +35,24 @@ const fail = (message: string, status = 400): never => { throw Object.assign(new
  */
 async function prepareRoot(root: string, publicDir: string, legacy?: string, commitOutside = true) {
   await ensureRepo(root);
-  let home = await settle(root, "");
-  if (!home.document.items.length && !(await listBoards(root)).length && legacy) {
+  // ~/Aboard holds only boards: anything loose at the root is filed onto A-Demo.
+  await gatherRoot(root);
+  let boards = await listBoards(root);
+  const empty = async () => !(await Promise.all(boards.map(name => settle(root, name)))).some(board => board.document.items.length);
+  if (legacy && await empty()) {
     const old = await readFile(join(legacy, "board.json"), "utf8").then(text => validateDocument(JSON.parse(text)), () => null);
     if (old?.items.length) {
       // Franklin's grey tones become ordinary note colors.
       const items = old.items.map(item => { const data = item.data as Record<string, unknown>; return item.type === "sticky" && data && typeof data.tone === "number" ? { ...item, data: { ...data, color: noteColor(data as { tone: number }), tone: undefined } } : item; });
-      home = await writeBoard({ root, board: "" }, home, validateDocument(JSON.parse(JSON.stringify({ version: 1, items }))), imageBytes(root, publicDir, legacy));
+      const home = await resolveBoard(root, DEFAULT_BOARD);
+      await writeBoard({ root, board: home }, await settle(root, home), validateDocument(JSON.parse(JSON.stringify({ version: 1, items }))), imageBytes(root, publicDir, legacy));
       await commit(root, await personName(root), "Bring over the Franklin board");
+      boards = await listBoards(root);
     }
   }
   // The server takes over loose changes as "Outside Aboard"; one-off calls leave them for whoever commits.
   if (commitOutside && await dirty(root)) await commit(root, OUTSIDE, "Changes made outside Aboard");
-  return !home.document.items.length && !(await listBoards(root)).length;
+  return empty();
 }
 /** A board read from its files (new files placed); renames outside Aboard are recognized against git. */
 const settle = (root: string, which: string, remember?: (path: string) => Promise<string | null>) => settleBoard(root, which, remember ?? (path => fileAt(root, "HEAD", joinPath(which, path))));
@@ -57,7 +62,6 @@ function gitChanges(root: string, which: string, layout: () => Layout, flush: ()
     if (!await known(root, from)) throw new Error(`"${from}" is not a revision of this board; leave since out to compare with your last look.`);
     const { changed, removed } = await changesBetween(root, from, "HEAD", which, reader), ids = new Map(Object.entries(layout().items).map(([id, entry]) => [entry.path, id]));
     const elsewhere = Object.fromEntries(Object.entries(await boardsChanged(root, from, "HEAD", reader)).filter(([name]) => name !== which));
-    if (which) { const home = (await changesBetween(root, from, "HEAD", "", reader)); if (home.changed.length + home.removed.length) elsewhere.home = home.changed.length + home.removed.length; }
     return { changed: changed.map(path => ids.get(path)).filter((id): id is string => !!id), removed, elsewhere };
   };
   return {
@@ -79,7 +83,7 @@ function gitChanges(root: string, which: string, layout: () => Layout, flush: ()
 const engine = (store: BoardStore, root: string, which: string, publicDir: string, state: () => BoardState, changes: BoardChanges, boards: () => string[], extra: Partial<Parameters<typeof createBoardAgent>[0]> = {}) =>
   createBoardAgent({ store, kinds: whiteboardAgentKinds, media: nodeMedia(root, publicDir), changes, ...extra,
     locate: id => { const path = state().layout.items[id]?.path; return path === undefined ? undefined : joinPath(which, path); },
-    context: () => ({ board: boardName(which), boards: ["home", ...boards()] as JsonValue }) });
+    context: () => ({ board: boardName(which), boards: boards() as JsonValue }) });
 const argsOf = (args: unknown) => args && typeof args === "object" && !Array.isArray(args) ? { ...args as Record<string, unknown> } : {};
 
 /**
@@ -190,6 +194,9 @@ export async function createBoardHost(options: BoardHostOptions) {
         if (foreign.length) console.error(`Aboard: refused ${foreign.length} items sent to ${boardName(which)} that belong on another board.`);
         const accepted = foreign.length ? validateDocument({ version: 1, items: incoming.items.filter(item => !foreign.includes(item)).map(item => item.folderId && foreign.some(other => other.id === item.folderId) ? { ...item, folderId: undefined } : item) }) : incoming;
         const merged = base === rev ? accepted : mergeDocuments(ancestor, accepted, current);
+        // Removals from a tab are kept on record, so a board that empties itself can be traced.
+        const kept = new Set(merged.items.map(item => item.id)), gone = current.items.filter(item => !kept.has(item.id));
+        if (gone.length) console.log(`Aboard: a tab removed ${gone.length} item${gone.length === 1 ? "" : "s"} from ${which}: ${gone.slice(0, 5).map(item => disk.layout.items[item.id]?.path ?? item.id).join(", ")}${gone.length > 5 ? ", …" : ""}`);
         if (!sameBoardDocument(merged, current)) store.receive(merged);
         return { rev, document: store.getSnapshot().document };
       };
@@ -208,7 +215,7 @@ export async function createBoardHost(options: BoardHostOptions) {
     rescan(): Promise<unknown>; broadcast(event: string, data: unknown): void; send(tab: Tab, event: string, data: unknown): void;
     user(): AgentUser | null; flushWrite(): Promise<void>;
   };
-  const home = await open("");
+  const home = await open(await resolveBoard(root, DEFAULT_BOARD));
 
   // Edits made to the files by anything else (an editor, a shell, git pull) come back into their board.
   const scanTimers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -217,8 +224,13 @@ export async function createBoardHost(options: BoardHostOptions) {
     watcher = watch(root, { recursive: true }, (_event, name) => {
       const file = String(name ?? "").replace(/\\/g, "/"), first = file.split("/")[0];
       if (first === ".git" || /(^|\/)\.aboard\/(server\.json|lock|incoming)/.test(file)) return;
-      const which = BOARD.test(first) ? first : "";
-      if (which && !file.includes("/")) void listBoards(root).then(names => { boardList = names; });
+      if (!BOARD.test(first)) {
+        // A file landed loose at the root: once things are quiet (it may still be being written or named), file it onto A-Demo.
+        if (first !== ".aboard" && first !== ".gitignore" && first !== ".DS_Store") { clearTimeout(scanTimers.get("")); scanTimers.set("", setTimeout(() => void queue(() => gatherRoot(root)).catch(() => {}), 2000)); }
+        return;
+      }
+      const which = first;
+      if (!file.includes("/")) void listBoards(root).then(names => { boardList = names; });
       const target = ready.get(which);
       if (!target) return;
       clearTimeout(scanTimers.get(which)); scanTimers.set(which, setTimeout(() => void target.rescan(), 250));
@@ -261,7 +273,7 @@ export async function createBoardHost(options: BoardHostOptions) {
       // Moving things around commits only the layout; content waits for its author's own commit.
       const layoutOnly = name === "arrange_items";
       if (!layoutOnly) { authors.clear(); clearTimeout(commitTimer); }
-      await queue(() => commit(root, by, `${by}: ${result.summary}${which ? ` in ${which}` : ""}`, false, layoutOnly ? LAYOUT : undefined));
+      await queue(() => commit(root, by, `${by}: ${result.summary}${which !== DEFAULT_BOARD ? ` in ${which}` : ""}`, false, layoutOnly ? LAYOUT : undefined));
       board.broadcast("activity", { agent: by, summary: result.summary });
     }
     return strip(result);
@@ -301,12 +313,12 @@ export async function createBoardHost(options: BoardHostOptions) {
   /** Handle board, agent and MCP routes; false for anything else (static files). */
   async function handle(request: IncomingMessage, response: ServerResponse): Promise<boolean> {
     const url = new URL(request.url ?? "/", "http://localhost"), path = url.pathname, method = request.method ?? "GET";
-    if (!(path === "/board" || path.startsWith("/board/") || path === "/agent" || path.startsWith("/agent/") || path === "/mcp")) return false;
+    if (!(path === "/board" || path.startsWith("/board/") || path === "/boards" || path === "/agent" || path.startsWith("/agent/") || path === "/mcp")) return false;
     if (!allowed(request)) { reply(response, 403, { error: "Aboard only answers this app and local tools." }); return true; }
     try {
       if (path === "/board" && method === "GET") {
         const board = await boardOf(url);
-        reply(response, 200, { rev: board.rev, document: board.store.getSnapshot().document, board: boardName(board.which), boards: ["home", ...boardList], fresh: fresh && !board.which, build: options.build ?? "" });
+        reply(response, 200, { rev: board.rev, document: board.store.getSnapshot().document, board: board.which, boards: boardList, fresh: fresh && board.which.toLowerCase() === DEFAULT_BOARD.toLowerCase(), build: options.build ?? "" });
       } else if (path === "/board" && method === "POST") {
         const board = await boardOf(url), input = await json(request);
         if (!Number.isInteger(input?.base)) fail("Send { base, document }.");
@@ -330,6 +342,14 @@ export async function createBoardHost(options: BoardHostOptions) {
           if (input.active === true) tab.active = Date.now();
         }
         reply(response, 204);
+      } else if (path === "/boards" && method === "GET") reply(response, 200, { boards: await boardSummaries(root) });
+      else if (path === "/boards" && method === "POST") {
+        const input = await json(request, 1 << 12);
+        let name = "";
+        try { name = await queue(() => createBoard(root, String(input?.title ?? ""))); } catch (error) { fail((error as Error).message); }
+        boardList = await listBoards(root);
+        await queue(() => commit(root, person, `Make the board ${name}`));
+        reply(response, 201, { name });
       } else if (path === "/board/move" && method === "POST") {
         const board = await boardOf(url), input = await json(request, 1 << 16);
         try { reply(response, 200, await moveBetween(board, input?.ids, input?.to, person)); } catch (error) { fail((error as Error).message); }
@@ -343,7 +363,7 @@ export async function createBoardHost(options: BoardHostOptions) {
         if (!bytes) { reply(response, 404); return true; }
         response.writeHead(200, { "Content-Type": type, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" }).end(method === "HEAD" ? undefined : bytes);
       } else if (path === "/agent" && method === "GET") {
-        reply(response, 200, { name: SERVER_INFO.title, folder: root, boards: ["home", ...boardList], items: home.store.getSnapshot().document.items.length,
+        reply(response, 200, { name: SERVER_INFO.title, folder: root, boards: boardList, items: home.store.getSnapshot().document.items.length,
           use: "The files in the folder are the board. Commands: node scripts/a-board.mjs --help. MCP (for clients without a shell): POST /mcp." });
       } else if (path === "/agent/commit" && method === "POST") {
         const input = await json(request, 1 << 16), by = text(input?.agent, 60) ?? "Agent", message = text(input?.message, 2000) ?? fail("Send { message, agent }.");
@@ -445,7 +465,7 @@ async function callOnce(root: string, publicDir: string, tool: string, args: unk
     const result = await agent.call(tool, input, { agent: by });
     if (changed) {
       state = await writeBoard({ root, board: which }, state, JSON.parse(JSON.stringify(store.getSnapshot().document)), imageBytes(root, publicDir, options.legacy));
-      await commit(root, by, `${by}: ${result.summary ?? "changed the board"}${which ? ` in ${which}` : ""}`, false, tool === "arrange_items" ? LAYOUT : undefined);
+      await commit(root, by, `${by}: ${result.summary ?? "changed the board"}${which !== DEFAULT_BOARD ? ` in ${which}` : ""}`, false, tool === "arrange_items" ? LAYOUT : undefined);
     }
     return strip(result);
   });

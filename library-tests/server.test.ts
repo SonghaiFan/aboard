@@ -133,14 +133,15 @@ test("MCP is for clients without a shell: the files, plus glance, wait and show"
     const seen = await events(board.origin, 2, () => call("write", { path: "Jessica — yoga.md", content: "---\ncolor: pink\ndate: 2026-10-20T16:00\n---\nJessica — yoga" }));
     assert.equal(seen[1]?.event, "board", "tabs hear about the new note");
     assert.ok(seen[1].data.document.items.some((item: any) => item.data.text === "Jessica — yoga"));
-    assert.equal(git(board.dir, "log", "-1", "--format=%an|%s"), "Claude Desktop|Claude Desktop: wrote Jessica — yoga.md");
-    assert.match((await call("read", {})).content[0].text, /Jessica — yoga\.md/);
-    assert.match((await call("read", { path: "Jessica — yoga.md" })).content[0].text, /color: pink/);
+    assert.equal(git(board.dir, "log", "-1", "--format=%an|%s"), "Claude Desktop|Claude Desktop: wrote A-Demo/Jessica — yoga.md");
+    assert.equal((await call("read", {})).content[0].text, "A-Demo/", "~/Aboard holds only boards");
+    assert.match((await call("read", { path: "A-Demo" })).content[0].text, /Jessica — yoga\.md/);
+    assert.match((await call("read", { path: "A-Demo/Jessica — yoga.md" })).content[0].text, /color: pink/);
     const look = (await call("glance", {})).content[0].text;
-    assert.match(look, /^Tuesday 2026-10-20 07:00 · home board · rev /);
+    assert.match(look, /^Tuesday 2026-10-20 07:00 · board A-Demo · rev /);
     assert.match(look, /Nobody has the board open right now\./);
     assert.equal((await call("write", { path: "../escape.md", content: "x" })).isError, true);
-    assert.equal((await call("write", { path: "A/B/C.md", content: "x" })).isError, true, "folders don't nest");
+    assert.equal((await call("write", { path: "A-Demo/B/C/D.md", content: "x" })).isError, true, "folders don't nest");
     assert.equal((await board.mcp({ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "add_items" } }, session)).body.error.code, -32602);
     assert.equal((await fetch(`${board.origin}/mcp`)).status, 405);
   } finally { await board.stop(); }
@@ -151,20 +152,20 @@ test("the a-board commands: write files, place, commit, and each reader's glance
   const io = (by: string) => openBoardClient(dir, dir).io(by);
   try {
     assert.match((await runVerb(io("Codex"), "glance")).text, /Nobody has the board open/);
-    await mkdir(dir, { recursive: true });
-    await writeFile(join(dir, "Today.md"), "Today\nSam swimming 17:30");
+    await writeFile(join(dir, "A-Demo", "Today.md"), "Today\nSam swimming 17:30");
+    // A stray at the root of ~/Aboard is filed onto A-Demo.
     await writeFile(join(dir, "Sam — swimming.md"), "---\ncolor: blue\ndate: 2026-10-21T17:30\n---\nSam — swimming");
-    assert.deepEqual(await runVerb(io("Codex"), "place", { files: ["Sam — swimming.md"], near: "Today.md" }), { ok: true, text: "Placed Sam — swimming.md below Today.md." });
+    assert.deepEqual(await runVerb(io("Codex"), "place", { files: ["Sam — swimming.md"], near: "Today.md" }), { ok: true, text: "Placed A-Demo/Sam — swimming.md below A-Demo/Today.md." });
     assert.deepEqual(await runVerb(io("Codex"), "commit", { message: "Added Sam's swimming" }), { ok: true, text: `Committed ${git(dir, "rev-parse", "--short=7", "HEAD")}.` });
     assert.deepEqual(git(dir, "log", "--format=%an|%s").split("\n").slice(0, 2), ["Codex|Codex: Added Sam's swimming", "Codex|Codex: arranged a note"], "place commits only the layout; the content keeps its own message");
-    const layout = JSON.parse(await readFile(join(dir, ".aboard/layout.json"), "utf8")), entry = (file: string) => Object.values(layout.items).find((item: any) => item.path === file) as any;
+    const layout = JSON.parse(await readFile(join(dir, "A-Demo/.aboard/layout.json"), "utf8")), entry = (file: string) => Object.values(layout.items).find((item: any) => item.path === file) as any;
     assert.ok(entry("Sam — swimming.md").y > entry("Today.md").y && entry("Sam — swimming.md").x === entry("Today.md").x);
-    await writeFile(join(dir, "Codex thanks.md"), "Codex: thanks, Dad drives");
+    await writeFile(join(dir, "A-Demo", "Codex thanks.md"), "Codex: thanks, Dad drives");
     await runVerb(io("Researcher"), "commit", { message: "Answered Codex" });
     const look = (await runVerb(io("Codex"), "glance")).text;
-    assert.match(look, /Changed:\n  Codex thanks\.md\nMentions you: Codex thanks\.md/);
+    assert.match(look, /Changed:\n  A-Demo\/Codex thanks\.md\nMentions you: A-Demo\/Codex thanks\.md/);
     assert.doesNotMatch(look, /Today\.md/, "Codex's own notes are not news to Codex");
-    assert.deepEqual(await runVerb(io("Codex"), "tidy", { files: ["Today.md", "Sam — swimming.md", "Codex thanks.md"], layout: "row" }), { ok: true, text: "Lined up 3 items in a row." });
+    assert.deepEqual(await runVerb(io("Codex"), "tidy", { files: ["Today.md", "Sam — swimming.md", "A-Demo/Codex thanks.md"], layout: "row" }), { ok: true, text: "Lined up 3 items in a row." });
     assert.equal((await runVerb(io("Codex"), "place", { files: ["Nope.md"], near: "Today.md" })).ok, false);
     assert.equal((await runVerb(io("Codex"), "show", { files: ["Today.md"] })).ok, false, "nobody is looking");
     assert.equal((await runVerb(io("Codex"), "commit", { message: "" })).ok, false);
@@ -183,7 +184,7 @@ test("tab edits merge with agent changes, land in the files and are committed by
     const merged = await (await board.post("/board", { base: first.rev, document: tabCopy })).json();
     assert.deepEqual(merged.document.items.map((item: any) => item.data.text), ["one (tab)", "two (agent)"]);
     await sleep(400);
-    assert.deepEqual((await listing(board.dir)).filter(path => path.endsWith(".md")), ["one (tab).md", "two (agent).md"]);
+    assert.deepEqual((await listing(board.dir)).filter(path => path.endsWith(".md")), ["A-Demo/one (tab).md", "A-Demo/two (agent).md"]);
     // A revision this server never saw: merge first, then retry.
     const stale = await board.post("/board", { base: 1, document: tabCopy });
     assert.equal(stale.status, 409);
@@ -203,8 +204,25 @@ test("edits made outside Aboard come into the board and are committed as such", 
     assert.ok(found, "the board picked up the new file");
     assert.equal(found.data.color, "#dcfce7");
     const glance = await board.body("glance", {}, "Codex");
-    assert.equal(glance.changed[0].file, "Back at 9.md");
+    assert.equal(glance.changed[0].file, "A-Demo/Back at 9.md", "a stray at the root is filed onto A-Demo");
     assert.equal(git(board.dir, "log", "-1", "--format=%an|%s"), "Outside Aboard|Changes made outside Aboard");
+  } finally { await board.stop(); }
+});
+
+test("folders made at the root are left alone; only A- folders are boards", async () => {
+  const board = await start();
+  try {
+    // What Finder does: "untitled folder" first, renamed a moment later.
+    await mkdir(join(board.dir, "untitled folder"));
+    await sleep(400);
+    await rename(join(board.dir, "untitled folder"), join(board.dir, "Trip"));
+    await writeFile(join(board.dir, "Trip", "Tickets.md"), "Tickets");
+    await sleep(2600);
+    assert.deepEqual((await readdir(board.dir)).filter(name => !name.startsWith(".")).sort(), ["A-Demo", "Trip"]);
+    assert.equal((await board.board()).document.items.length, 0, "an ordinary folder at the root is not on any board");
+    await rename(join(board.dir, "Trip"), join(board.dir, "A-Trip"));
+    await sleep(400);
+    assert.deepEqual(JSON.parse((await board.call("read_board", { board: "Trip" })).content[0].text).items.map((item: any) => item.file), ["A-Trip/Tickets.md"], "named A-…, it is a board");
   } finally { await board.stop(); }
 });
 
@@ -224,7 +242,7 @@ test("glance: each reader catches up from its own last look, through git", async
     assert.deepEqual(second.changed.map((item: any) => item.text), ["Groceries\nEggs"]);
     assert.deepEqual(second.removed, ['"Codex: check the printer" (Codex check the printer.md)']);
     assert.equal((await board.body("glance", {}, "Researcher")).changed.length, 1, "another reader keeps its own place");
-    assert.ok(git(board.dir, "for-each-ref", "--format=%(refname)", "refs/aboard/seen").includes("refs/aboard/seen/home/codex"));
+    assert.ok(git(board.dir, "for-each-ref", "--format=%(refname)", "refs/aboard/seen").includes("refs/aboard/seen/A-Demo/codex"));
     assert.match((await board.call("glance", { since: "nonsense" })).content[0].text, /not a revision/);
   } finally { await board.stop(); }
 });
@@ -256,9 +274,9 @@ test("presence tells agents what the person sees; pictures become files", async 
       assert.ok(!added.isError, JSON.stringify(added));
       const outline = await board.body("read_board", {});
       assert.deepEqual(outline.user.view, { x: 0, y: 0, width: 900, height: 600 });
-      assert.equal(outline.items[0].file, "Dot.png");
-      assert.equal(await readFile(join(board.dir, "Dot.png.md"), "utf8"), "Tiny");
-      assert.equal((await fetch(`${board.origin}/board/files/Dot.png`)).headers.get("content-type"), "image/png");
+      assert.equal(outline.items[0].file, "A-Demo/Dot.png");
+      assert.equal(await readFile(join(board.dir, "A-Demo/Dot.png.md"), "utf8"), "Tiny");
+      assert.equal((await fetch(`${board.origin}/board/files/A-Demo/Dot.png`)).headers.get("content-type"), "image/png");
       const look = await board.call("read_items", { ids: [outline.items[0].id], images: true });
       assert.equal(look.content.at(-1).data, PNG);
     });
@@ -291,7 +309,7 @@ test("without a server, agents work on the folder and commit; waiting watches it
     assert.equal(git(dir, "log", "-1", "--format=%an|%s"), "Morning routine|Morning routine: added a note");
     const client = openBoardClient(dir, dir);
     assert.equal(await client.server(), null);
-    assert.equal(JSON.parse((await client.call("read_board", {}, "Agent")).content[0].text as string).items[0].file, "Bins out tonight.md");
+    assert.equal(JSON.parse((await client.call("read_board", {}, "Agent")).content[0].text as string).items[0].file, "A-Demo/Bins out tonight.md");
     await Promise.all([1, 2, 3].map(index => callBoardFile(dir, dir, "add_items", { items: [{ kind: "note", text: `parallel ${index}` }] })));
     assert.equal((await listing(dir)).filter(path => path.endsWith(".md")).length, 4, "the lock serializes writers");
     await callBoardFile(dir, dir, "glance", {}, "Night shift");
@@ -315,7 +333,7 @@ test("an empty board brings over the retired Franklin board", async () => {
     ] }));
     const result = await callBoardFile(dir, dir, "read_board", {}, "Agent", { legacy });
     const items = JSON.parse(result.content[0].text as string).items;
-    assert.deepEqual(items.map((item: any) => [item.kind, item.file, item.color]), [["note", "Night notes.md", "charcoal"], ["image", "Sunset.png", undefined]]);
+    assert.deepEqual(items.map((item: any) => [item.kind, item.file, item.color]), [["note", "A-Demo/Night notes.md", "charcoal"], ["image", "A-Demo/Sunset.png", undefined]]);
     assert.match(git(dir, "log", "--format=%s"), /Bring over the Franklin board/);
   } finally { await rm(join(dir, ".."), { recursive: true, force: true }); }
 });
@@ -323,38 +341,43 @@ test("an empty board brings over the retired Franklin board", async () => {
 test("every A- folder is a board of its own; things move between boards as files", async () => {
   const board = await start();
   try {
-    await mkdir(join(board.dir, "A-demo"));
-    await writeFile(join(board.dir, "A-demo", "Plan.md"), "# Plan\n\nDraft");
+    await mkdir(join(board.dir, "A-plans"));
+    await writeFile(join(board.dir, "A-plans", "Plan.md"), "# Plan\n\nDraft");
     const home = await board.body("add_items", { items: [{ kind: "note", text: "Loose idea" }, { kind: "folder", title: "Trip", items: [{ kind: "note", text: "Tickets" }] }] }, "Codex");
     const outline = await board.body("read_board", {});
-    assert.equal(outline.board, "home");
-    assert.deepEqual(outline.boards, ["home", "A-demo"]);
+    assert.equal(outline.board, "A-Demo");
+    assert.deepEqual(outline.boards, ["A-Demo", "A-plans"]);
     assert.equal(outline.items.some((item: any) => item.text === "Plan"), false, "an A- folder is not a folder on the home board");
-    const demo = await board.body("read_board", { board: "A-demo" });
-    assert.deepEqual(demo.items.map((item: any) => [item.kind, item.title, item.file]), [["document", "Plan", "A-demo/Plan.md"]]);
-    for (const reader of ["Codex", "Researcher"]) { await board.body("glance", { board: "A-demo" }, reader); await board.body("glance", {}, reader); }
-    // Move the folder (with its note) and the loose note from home to A-demo.
+    const demo = await board.body("read_board", { board: "A-plans" });
+    assert.deepEqual(demo.items.map((item: any) => [item.kind, item.title, item.file]), [["document", "Plan", "A-plans/Plan.md"]]);
+    for (const reader of ["Codex", "Researcher"]) { await board.body("glance", { board: "A-plans" }, reader); await board.body("glance", {}, reader); }
+    // Move the folder (with its note) and the loose note from home to A-plans.
     const ids = home.added.filter((item: any) => !item.in).map((item: any) => item.id);
-    assert.deepEqual(await (await board.post("/board/move", { ids, to: "A-demo" })).json(), { moved: 3, to: "A-demo" });
-    assert.deepEqual((await listing(board.dir)).filter(path => path.endsWith(".md")), ["A-demo/Loose idea.md", "A-demo/Plan.md", "A-demo/Trip/Tickets.md"]);
-    assert.match(git(board.dir, "log", "-1", "--format=%s"), /: moved 3 items from home to A-demo$/);
-    const after = await board.body("read_board", { board: "A-demo" });
+    assert.deepEqual(await (await board.post("/board/move", { ids, to: "A-plans" })).json(), { moved: 3, to: "A-plans" });
+    assert.deepEqual((await listing(board.dir)).filter(path => path.endsWith(".md")), ["A-plans/Loose idea.md", "A-plans/Plan.md", "A-plans/Trip/Tickets.md"]);
+    assert.match(git(board.dir, "log", "-1", "--format=%s"), /: moved 3 items from A-Demo to A-plans$/);
+    const after = await board.body("read_board", { board: "A-plans" });
     assert.deepEqual(after.items.map((item: any) => item.id).sort(), [...ids, home.added.find((item: any) => item.in).id, demo.items[0].id].sort(), "ids travel with the files");
     // The person's move is news to every agent, here and from home.
-    const seen = await board.body("glance", { board: "A-demo" }, "Researcher");
-    assert.ok(seen.changed.some((item: any) => item.file === "A-demo/Loose idea.md") && seen.changed.some((item: any) => item.file === "A-demo/Trip/Tickets.md"));
-    assert.equal((await board.body("glance", {}, "Researcher")).elsewhere?.["A-demo"] > 0, true, "a glance at home mentions the other boards that changed");
+    const seen = await board.body("glance", { board: "A-plans" }, "Researcher");
+    assert.ok(seen.changed.some((item: any) => item.file === "A-plans/Loose idea.md") && seen.changed.some((item: any) => item.file === "A-plans/Trip/Tickets.md"));
+    assert.equal((await board.body("glance", {}, "Researcher")).elsewhere?.["A-plans"] > 0, true, "a glance at home mentions the other boards that changed");
     // The person moves one back from the browser.
     const tickets = after.items.find((item: any) => item.text === "Tickets").id;
-    const back = await board.post("/board/move?board=A-demo", { ids: [tickets], to: "home" });
-    assert.deepEqual(await back.json(), { moved: 1, to: "home" });
-    assert.ok((await listing(board.dir)).includes("Tickets.md"));
-    // A confused tab on home sends A-demo's items with home's: they are refused, the rest is kept.
-    const homeNow = await board.board(), demoNow = await board.board().then(() => fetch(`${board.origin}/board?board=A-demo`)).then(response => response.json());
+    const back = await board.post("/board/move?board=plans", { ids: [tickets], to: "Demo" });
+    assert.deepEqual(await back.json(), { moved: 1, to: "A-Demo" }, "boards answer to their name without A- too");
+    assert.equal(JSON.parse((await board.call("read_board", { board: "a-PLANS" })).content[0].text).board, "A-plans", "and whatever the case: the folder's spelling wins");
+    assert.ok((await listing(board.dir)).includes("A-Demo/Tickets.md"));
+    // Boards list with what's on them, and new ones are folders.
+    assert.deepEqual((await (await fetch(`${board.origin}/boards`)).json()).boards, [{ name: "A-Demo", items: 1 }, { name: "A-plans", items: 3 }]);
+    assert.deepEqual(await (await board.post("/boards", { title: "Trip / plans" })).json(), { name: "A-Trip plans" });
+    assert.ok((await listing(board.dir)).includes("A-Trip plans/.aboard/layout.json"));
+    // A confused tab on home sends A-plans's items with home's: they are refused, the rest is kept.
+    const homeNow = await board.board(), demoNow = await board.board().then(() => fetch(`${board.origin}/board?board=A-plans`)).then(response => response.json());
     const mixed = { version: 1, items: [...homeNow.document.items, ...demoNow.document.items, note("fresh-home", "New on home")] };
     const pushed = await (await board.post("/board", { base: homeNow.rev, document: mixed })).json();
     assert.deepEqual(pushed.document.items.map((item: any) => item.id).sort(), [...homeNow.document.items.map((item: any) => item.id), "fresh-home"].sort());
-    assert.match((await board.call("read_board", { board: "A-nowhere" })).content[0].text, /There is no board "A-nowhere". Boards: home, A-demo/);
+    assert.match((await board.call("read_board", { board: "A-nowhere" })).content[0].text, /There is no board "A-nowhere". Boards: A-Demo, A-Trip plans, A-plans/);
     assert.equal((await fetch(`${board.origin}/board?board=A-nowhere`)).status, 404);
   } finally { await board.stop(); }
 });
@@ -364,7 +387,7 @@ test("without a server, boards work on the folder too, and mv moves a note to an
   try {
     await callBoardFile(dir, dir, "add_items", { items: [{ kind: "note", text: "Pack the tent" }] }, "Morning routine");
     await mkdir(join(dir, "A-camping"));
-    await rename(join(dir, "Pack the tent.md"), join(dir, "A-camping", "Pack the tent.md"));
+    await rename(join(dir, "A-Demo", "Pack the tent.md"), join(dir, "A-camping", "Pack the tent.md"));
     const camping = JSON.parse((await callBoardFile(dir, dir, "read_board", { board: "A-camping" })).content[0].text as string);
     assert.deepEqual(camping.items.map((item: any) => item.file), ["A-camping/Pack the tent.md"]);
     assert.equal(JSON.parse((await callBoardFile(dir, dir, "read_board", {})).content[0].text as string).items.length, 0);

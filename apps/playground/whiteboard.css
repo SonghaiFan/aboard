@@ -26,9 +26,25 @@
 .wb-links button, .wb-dock button, .wb .fboard-image-import button { height: 32px; padding: 0 11px !important; border: 0; border-radius: 6px; background: transparent; color: var(--board-muted); font-size: 13px; font-weight: 500; cursor: pointer; transition: color .15s, background .15s; }
 .wb-links button:hover:not(:disabled), .wb-dock button:hover, .wb .fboard-image-import button:hover:not(:disabled) { color: var(--board-ink); background: var(--hover); }
 .wb-links button:disabled { opacity: .35; cursor: default; }
-/* The board switcher reads as the current board's name, quiet like the links beside it. */
-.wb-board { height: 32px; max-width: 180px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--board-ink); font: 600 13px var(--font); cursor: pointer; text-overflow: ellipsis; }
-.wb-board:hover, .wb-board:focus-visible { background: var(--hover); outline: none; }
+/* Boards: the current one's name beside the logo, and a menu of all of them. */
+.wb-top { justify-content: flex-start; gap: 6px; }
+.wb-top .wb-links { margin-left: auto; }
+.wb-boards { position: relative; }
+.wb-boards-current { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 6px 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--board-ink); font: 600 14px var(--font); cursor: pointer; }
+.wb-boards-current svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .55; transition: transform .2s ease; }
+.wb-boards-current[aria-expanded="true"] svg { transform: rotate(180deg); }
+.wb-boards-current:hover, .wb-boards-current[aria-expanded="true"] { background: var(--hover); }
+.wb-boards-menu { position: absolute; top: calc(100% + 6px); left: 0; min-width: 220px; max-height: min(60vh, 420px); overflow-y: auto; padding: 6px; border-radius: 12px; background: var(--board-surface); box-shadow: 0 0 0 .5px rgba(0,0,0,.06), 0 12px 32px -10px rgba(0,0,0,.25); animation: wb-pop .22s cubic-bezier(.32, .72, 0, 1); }
+.wb-boards-item { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 16px; height: 34px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--board-ink); font: 500 13px var(--font); text-align: left; cursor: pointer; }
+.wb-boards-item:hover, .wb-boards-item:focus-visible { background: var(--hover); outline: none; }
+.wb-boards-item[aria-checked="true"] { font-weight: 650; }
+.wb-boards-count { color: var(--board-muted); font-variant-numeric: tabular-nums; }
+.wb-boards-heading { margin: 8px 10px 4px; color: var(--board-muted); font: 600 11px var(--font); letter-spacing: .04em; text-transform: uppercase; }
+.wb-boards-add { color: var(--board-muted); margin-top: 4px; }
+.wb-boards-new { margin: 4px 0 0; }
+.wb-boards-new input { width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--board-line); border-radius: 7px; background: transparent; color: var(--board-ink); font: 500 13px var(--font); box-sizing: border-box; outline: none; }
+.wb-boards-new input:focus { border-color: var(--board-ink); }
+@media (prefers-reduced-motion: reduce) { .wb-boards-menu { animation: none; } }
 .wb button:focus-visible { outline: 1.5px solid var(--board-ink); outline-offset: -1.5px; }
 .wb-dock { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); white-space: nowrap; z-index: 10; padding: 5px; gap: 2px; border-radius: 16px; background: var(--board-surface); box-shadow: 0 0 0 .5px rgba(0,0,0,.05), 0 2px 4px rgba(0,0,0,.05), 0 10px 28px -6px rgba(0,0,0,.16); }
 .wb-dock button, .wb .wb-dock .fboard-image-import button { display: inline-flex; align-items: center; gap: 7px; height: 36px; border-radius: 11px; color: var(--board-ink); }

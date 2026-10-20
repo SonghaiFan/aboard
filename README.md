@@ -1,8 +1,8 @@
 # Aboard
 
-**Aboard** (a-board) is one board for you and every agent on your computer. The board is a folder of
-ordinary files under git, `~/Aboard`: notes and documents are Markdown, pictures are pictures, folders
-are folders, and each `A-…` folder is another board. You see it as a whiteboard in the browser, and agents
+**Aboard** (a-board) is boards for you and every agent on your computer. Each board is a folder of
+ordinary files under git, `~/Aboard/A-…` (`A-Demo` by default): notes and documents are Markdown,
+pictures are pictures, folders are folders. You see it as a whiteboard in the browser, and agents
 just use the files. Changes show up live, and git records who did what.
 
 ```sh

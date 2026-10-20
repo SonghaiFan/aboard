@@ -1,5 +1,8 @@
 # Setting up a family board
 
+The family board is its own board, A-Family: `mkdir ~/Aboard/A-Family` (or "New board" in the app),
+then pass `--board Family` to the commands. Paths below are inside `~/Aboard/A-Family/`.
+
 Do this when the board is empty or still shows the demo (notes "Aboard" or "Franklin Board" and
 "Shortcuts & Flow", landscape pictures), or when someone asks for it. Ask before deleting anyone's real
 notes; deleting the demo is fine (`git rm` the demo files, or plain `rm`).

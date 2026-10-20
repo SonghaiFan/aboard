@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import type { AgentResult } from "@franklin-board/react/agent";
@@ -21,23 +22,34 @@ type Item = { id: string; kind: string; file?: string; color?: string; date?: st
 type Answer = { text: string; ok: boolean };
 const ok = (text: string): Answer => ({ text, ok: true }), no = (text: string): Answer => ({ text, ok: false });
 
-/** A path on the board, relative to ~/Aboard: absolute paths and paths relative to --board both work. */
+/**
+ * A path relative to ~/Aboard. Absolute paths work, and so do paths relative to the board (--board, or
+ * A-Demo when a path names no board): "Sam.md" is A-Demo/Sam.md.
+ */
 export function boardPath(root: string, input: string, board?: string) {
   let path = isAbsolute(input) ? relative(root, input) : input.replace(/^\.\//, "");
   path = path.replace(/\\/g, "/").replace(/\/+$/, "");
-  if (board && board !== "home" && !path.startsWith(`${board}/`) && path !== board) path = `${board}/${path}`;
+  const home = spelled(root, board && board !== "home" ? (/^a-/i.test(board) ? board : `A-${board}`) : "A-Demo");
+  if (!/^A-[^/]+/.test(path) || board && path.toLowerCase() !== home.toLowerCase() && !path.toLowerCase().startsWith(`${home.toLowerCase()}/`)) path = `${home}/${path}`;
+  // The board folder as it is spelled on disk (A-demo for A-Demo), so paths match the board's own.
+  const first = path.split("/")[0];
+  path = [spelled(root, first), ...path.split("/").slice(1)].join("/");
   if (!path || path.startsWith("../") || path === ".." || path.split("/").some(part => part === ".." || part.startsWith(".")))
     throw new Error(`"${input}" is not on the board (~/Aboard).`);
   return path;
 }
-/** Which board a path is on: its A- folder, or home. */
-const boardOf = (path: string) => /^A-[^/]+/.exec(path)?.[0] ?? "home";
+/** A board folder's own spelling: names match whatever the case. */
+function spelled(root: string, name: string) {
+  try { return readdirSync(root).find(entry => entry.toLowerCase() === name.toLowerCase()) ?? name; } catch { return name; }
+}
+/** Which board a path is on: its A- folder, or the default board. */
+const boardOf = (path: string) => /^A-[^/]+/.exec(path)?.[0] ?? "A-Demo";
 const line = (item: Item) => {
   const notes = [item.kind === "note" ? "" : item.kind, item.color && item.color !== "yellow" ? item.color : "", item.date ?? "", item.stack ? "clipped in a stack" : ""].filter(Boolean);
   return `  ${item.file ?? item.id}${item.kind === "folder" ? "/" : ""}${notes.length ? `  (${notes.join(", ")})` : ""}`;
 };
 function lookText(head: any, items: Item[]) {
-  const lines = [`${head.now} · ${head.board === "home" ? "home board" : `board ${head.board}`} · rev ${String(head.rev).slice(0, 7)}`];
+  const lines = [`${head.now} · board ${head.board} · rev ${String(head.rev).slice(0, 7)}`];
   const user = head.user;
   if (typeof user === "string") lines.push(user);
   else {
@@ -59,7 +71,7 @@ const message = (result: Omit<AgentResult, "summary">) => { const first = result
 export async function runVerb(io: VerbIO, verb: string, args: VerbArgs = {}): Promise<Answer> {
   try {
     const files = (args.files ?? []).map(file => boardPath(io.root, file, args.board));
-    const board = args.board ?? (files[0] ? boardOf(files[0]) : "home");
+    const board = args.board ?? (files[0] ? boardOf(files[0]) : "A-Demo");
     switch (verb) {
       case "glance": {
         const result = await io.call("glance", { board });
@@ -93,7 +105,10 @@ export async function runVerb(io: VerbIO, verb: string, args: VerbArgs = {}): Pr
       }
       // For clients without a shell (MCP): the files themselves.
       case "read": {
-        const path = files[0] ?? "", full = join(io.root, path), info = await stat(full).catch(() => null);
+        // Reading takes paths as they are: the root lists the boards.
+        const path = args.files?.[0] ? args.files[0].replace(/^\.\//, "").replace(/\/+$/, "") : "";
+        if (path.split("/").some(part => part === ".." || part.startsWith("."))) return no(`"${path}" is not on the board.`);
+        const full = join(io.root, path), info = await stat(full).catch(() => null);
         if (!info) return no(`Nothing at ${path || "~/Aboard"}.`);
         if (info.isDirectory()) {
           const entries = (await readdir(full, { withFileTypes: true })).filter(entry => !entry.name.startsWith("."));
@@ -104,7 +119,7 @@ export async function runVerb(io: VerbIO, verb: string, args: VerbArgs = {}): Pr
       case "write": {
         const path = files[0];
         if (!path || !path.endsWith(".md")) return no("write takes a .md path, such as \"Groceries.md\" or \"A-trip/Tickets.md\".");
-        if (path.split("/").length > (path.startsWith("A-") ? 3 : 2)) return no("Folders don't nest: a note goes on a board or in a folder directly on it.");
+        if (path.split("/").length > 3) return no("Folders don't nest: a note goes on a board (A-…/Note.md) or in a folder directly on it.");
         await mkdir(dirname(join(io.root, path)), { recursive: true });
         await writeFile(join(io.root, path), args.content ?? "");
         const made = await io.commit(args.message?.trim() || `wrote ${path}`);
@@ -117,19 +132,19 @@ export async function runVerb(io: VerbIO, verb: string, args: VerbArgs = {}): Pr
 
 /** MCP tools for clients without a shell: read and write the files, plus glance, wait and show. */
 export const mcpTools = [
-  { name: "read", description: "Read a file on the board, or list a folder (default: the home board, ~/Aboard). A-… folders are other boards.",
-    inputSchema: { type: "object", properties: { path: { type: "string", description: 'For example "Groceries.md", "A-trip/" or "School/Permission slip.md".' } }, additionalProperties: false } },
+  { name: "read", description: "Read a file on a board, or list a folder (default: ~/Aboard, which holds one A-… folder per board).",
+    inputSchema: { type: "object", properties: { path: { type: "string", description: 'For example "A-Demo/Groceries.md", "A-trip/" or "A-Demo/School/Permission slip.md".' } }, additionalProperties: false } },
   { name: "write", description: "Write a note or document (a .md file) and commit it. First line is the heading; a leading \"# Title\" makes a document. Optional frontmatter: color, date.",
     inputSchema: { type: "object", required: ["path", "content"], properties: { path: { type: "string" }, content: { type: "string" }, message: { type: "string", description: "What you did, for the history." } }, additionalProperties: false } },
   { name: "glance", description: "What changed on a board since you last looked, what mentions you, and whether someone is looking. Start every task with it.",
-    inputSchema: { type: "object", properties: { board: { type: "string", description: '"home" (default) or an A- board.' } }, additionalProperties: false } },
+    inputSchema: { type: "object", properties: { board: { type: "string", description: 'An A- board such as "A-Trip". Default A-Demo.' } }, additionalProperties: false } },
   { name: "wait", description: "Wait until the board changes (or something mentions you), then glance. Up to `seconds` (default 300).",
     inputSchema: { type: "object", properties: { board: { type: "string" }, mentioning: { type: "boolean" }, seconds: { type: "number" } }, additionalProperties: false } },
   { name: "show", description: "Bring files into the view of the person looking at the board.",
     inputSchema: { type: "object", properties: { files: { type: "array", items: { type: "string" } } }, additionalProperties: false } },
 ].map(tool => ({ ...tool, title: tool.name, annotations: { title: tool.name, readOnlyHint: !["write", "show"].includes(tool.name), destructiveHint: tool.name === "write", idempotentHint: tool.name !== "write", openWorldHint: false } }));
 export const mcpInstructions = [
-  "a-board: ~/Aboard is a board shared by the person on this computer and every agent on it. Notes and documents are .md files (first line is the heading; a leading \"# Title\" makes a document; optional frontmatter color and date), folders are folders, and each A-… folder is another board.",
+  "a-board: ~/Aboard holds boards shared by the person on this computer and every agent on it, one A-… folder each (A-Demo is the default). On a board, notes and documents are .md files (first line is the heading; a leading \"# Title\" makes a document; optional frontmatter color and date), and folders are folders.",
   "Start with glance. One thing per note; to ask someone, start the note with their name, then wait with mentioning. Put dates in date:, never \"today\" in the text. show what you made if someone is looking.",
 ].join("\n\n");
 /** MCP arguments to command arguments. */

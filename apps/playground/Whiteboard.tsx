@@ -40,7 +40,7 @@ import {
 } from "./whiteboard-storage.js";
 import { DEFAULT_FOLDER_COLOR, FOLDER_COLORS, NOTE_COLORS, noteColor, type StickyData } from "./whiteboard-palette.js";
 import { WhenChip } from "./whiteboard-date.js";
-import { openBoardPage, openSharedBoard, type SharedBoard } from "./whiteboard-shared.js";
+import { goToBoard, openSharedBoard, type BoardSummary, type SharedBoard } from "./whiteboard-shared.js";
 
 const SAVED = "Saved in this browser";
 const SHARED = "Shared board · saved on this computer";
@@ -419,6 +419,8 @@ function Chrome({
   };
   const open = async (selected: File | undefined) => {
     if (!selected) return;
+    // Opening a backup replaces the whole board, and a shared one for everyone who uses it.
+    if (shared && !confirm(`Replace everything on ${shared.board.replace(/^A-/, "")} with this backup? Its history stays in git.`)) return;
     try {
       board.load(
         squareFolders(
@@ -446,19 +448,22 @@ function Chrome({
           <span className="wb-logo" aria-hidden="true" />
           <strong>Aboard</strong>
         </a>
+        {shared && <BoardMenu shared={shared} notify={notify} />}
         <div className="wb-links" role="toolbar" aria-label="Board">
-          {shared && <BoardSwitcher shared={shared} notify={notify} />}
-          <button
-            type="button"
-            title="Reset to interactive demo showcase"
-            onClick={() => {
-              board.load(starter);
-              notify("Demo board loaded");
-              camera?.fitView();
-            }}
-          >
-            Demo
-          </button>
+          {/* A shared board is everyone's: no one-click way to replace it with the demo. */}
+          {!shared && (
+            <button
+              type="button"
+              title="Reset to interactive demo showcase"
+              onClick={() => {
+                board.load(starter);
+                notify("Demo board loaded");
+                camera?.fitView();
+              }}
+            >
+              Demo
+            </button>
+          )}
           <button
             type="button"
             disabled={!state.canUndo}
@@ -664,33 +669,69 @@ function DragIcon({ intent }: { intent: BoardGesture["intent"] }) {
   }[intent];
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>;
 }
-/** Which board this is, the others to open, and (with a selection) where to send it. */
-function BoardSwitcher({ shared, notify }: { shared: SharedBoard; notify: (message: string) => void }) {
-  const selected = useBoardSnapshot().selectedIds, others = shared.boards.filter((name) => name !== shared.board);
-  const label = (name: string) => (name === "home" ? "Home" : name);
-  if (!others.length) return null;
+const boardLabel = (name: string) => name.replace(/^A-/, "");
+/**
+ * Which board this is, next to the logo. Its menu (also ⌘K / Ctrl+K) lists every board with how much is on
+ * it, makes new ones, and sends the selection to another board.
+ */
+function BoardMenu({ shared, notify }: { shared: SharedBoard; notify: (message: string) => void }) {
+  const selected = useBoardSnapshot().selectedIds;
+  const [open, setOpen] = useState(false), [naming, setNaming] = useState(false), [title, setTitle] = useState("");
+  const [boards, setBoards] = useState<BoardSummary[]>(() => shared.boards.map((name) => ({ name, items: -1 })));
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (open) shared.listBoards().then(setBoards, () => {}); else { setNaming(false); setTitle(""); } }, [open, shared]);
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => {
+      const typing = (document.activeElement as HTMLElement | null)?.closest?.("input, textarea, [contenteditable='true'], [contenteditable='plaintext-only']");
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k" && (!typing || root.current?.contains(typing))) { event.preventDefault(); setOpen((value) => !value); }
+      else if (event.key === "Escape") setOpen(false);
+    };
+    const away = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
+    addEventListener("keydown", key); addEventListener("pointerdown", away);
+    return () => { removeEventListener("keydown", key); removeEventListener("pointerdown", away); };
+  }, []);
+  const others = boards.filter((board) => board.name !== shared.board);
+  const go = (name: string) => { setOpen(false); if (name !== shared.board) goToBoard(name); };
+  const create = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!title.trim()) return;
+    shared.createBoard(title).then((name) => { setOpen(false); goToBoard(name); }, (error: Error) => notify(error.message));
+  };
   return (
-    <select
-      className="wb-board"
-      aria-label="Board"
-      title="Boards: the home board and every A- folder in ~/Aboard"
-      value=""
-      onChange={(event) => {
-        const [verb, target] = event.target.value.split(":");
-        if (verb === "open") openBoardPage(target);
-        else if (verb === "move") shared.moveTo(selected, target).then(() => notify(`Moved to ${label(target)}`), (error: Error) => notify(error.message));
-      }}
-    >
-      <option value="" disabled hidden>{label(shared.board)}</option>
-      <optgroup label="Open">
-        {others.map((name) => <option key={name} value={`open:${name}`}>{label(name)}</option>)}
-      </optgroup>
-      {selected.length > 0 && (
-        <optgroup label={`Move ${selected.length === 1 ? "1 item" : `${selected.length} items`} to`}>
-          {others.map((name) => <option key={name} value={`move:${name}`}>{label(name)}</option>)}
-        </optgroup>
+    <div className="wb-boards" ref={root}>
+      <button type="button" className="wb-boards-current" aria-haspopup="menu" aria-expanded={open} title="Boards · ⌘K" onClick={() => setOpen((value) => !value)}>
+        {boardLabel(shared.board)}
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
+      </button>
+      {open && (
+        <div className="wb-boards-menu" role="menu" aria-label="Boards">
+          {boards.map((board) => (
+            <button key={board.name} type="button" role="menuitemradio" aria-checked={board.name === shared.board} className="wb-boards-item" onClick={() => go(board.name)}>
+              <span>{boardLabel(board.name)}</span>
+              <span className="wb-boards-count">{board.items >= 0 ? board.items : ""}</span>
+            </button>
+          ))}
+          {selected.length > 0 && others.length > 0 && (
+            <>
+              <p className="wb-boards-heading">Move {selected.length === 1 ? "1 item" : `${selected.length} items`} to</p>
+              {others.map((board) => (
+                <button key={board.name} type="button" role="menuitem" className="wb-boards-item"
+                  onClick={() => { setOpen(false); shared.moveTo(selected, board.name).then(() => notify(`Moved to ${boardLabel(board.name)}`), (error: Error) => notify(error.message)); }}>
+                  <span>{boardLabel(board.name)}</span>
+                </button>
+              ))}
+            </>
+          )}
+          {naming ? (
+            <form className="wb-boards-new" onSubmit={create}>
+              <input autoFocus aria-label="New board name" placeholder="Board name" value={title} onChange={(event) => setTitle(event.target.value)} />
+            </form>
+          ) : (
+            <button type="button" role="menuitem" className="wb-boards-item wb-boards-add" onClick={() => setNaming(true)}>New board</button>
+          )}
+        </div>
       )}
-    </select>
+    </div>
   );
 }
 /** What a new board starts from: the saved board, unless it is empty or the retired four-card starter. */
@@ -770,7 +811,7 @@ function SharedLink({ shared, showRef }: { shared: SharedBoard; showRef: { curre
   }, [board, camera, showRef]);
   return null;
 }
-export function Whiteboard() {
+export function Whiteboard({ board = "" }: { board?: string }) {
   const [store, setStore] = useState<BoardStore | null>(null);
   const [shared, setShared] = useState<SharedBoard | null>(null);
   const [host, setHost] = useState<HTMLElement | null>(null);
@@ -782,7 +823,7 @@ export function Whiteboard() {
     let live = true;
     void (async () => {
       // Served by Aboard's local server: the board on this computer, shared with every tab and agent.
-      const remote = await openSharedBoard();
+      const remote = await openSharedBoard(board);
       if (remote) {
         const document = remote.empty
           ? await remote.adoptImages(startingBoard(await loadBoard().catch(() => null)))

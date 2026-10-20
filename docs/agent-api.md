@@ -1,6 +1,6 @@
 # a-board for agents
 
-The board is a folder. Agents use it the way they use any folder: they read the Markdown, write new
+Each board is a folder in `~/Aboard` (`A-Demo` is the default). Agents use them the way they use any folder: they read the Markdown, write new
 files, edit, move and delete them, and look at `git log`. The full format is in
 [aboard-format.md](aboard-format.md).
 
@@ -16,7 +16,8 @@ text, and work with or without the server running:
 | `show FILE...` | Glides the person's view to the files. |
 | `commit "message"` | Commits every change on the board, signed with your name. |
 
-Every command takes `--as NAME` (or `$ABOARD_AGENT`) and `--board A-name`. The skill
+Every command takes `--as NAME` (or `$ABOARD_AGENT`) and `--board NAME` (A-Demo by default; the `A-` is
+optional). The skill
 (`.claude/skills/a-board/SKILL.md`) is the one page an agent needs.
 
 ## Without a shell
@@ -33,7 +34,7 @@ The server (`npm start`) keeps each board live for browser tabs and watches the 
 - Edits made in tabs are written to the files and committed under the person's name once they pause.
 - Edits made to the files by anything else appear in the tabs. Changes left uncommitted are committed
   as "Outside Aboard" after a quiet spell, unless an agent's `commit` claims them first.
-- Tabs sync over `/board`, `/board/events`, `/board/presence` and `/board/move`. The commands use
+- Tabs sync over `/board`, `/board/events`, `/board/presence` and `/board/move`; `/boards` lists and makes boards. The commands use
   `/agent/call` and `/agent/commit`.
 - Only the app's own origin and local tools may use these routes.
 

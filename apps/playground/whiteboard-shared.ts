@@ -14,26 +14,31 @@ export interface SharedHandlers {
   onShow(ids: string[], select: boolean): void;
 }
 const tab = crypto.randomUUID();
-/** Which board this tab shows: ?board=A-demo, or the home board. */
-export const boardOfPage = () => new URLSearchParams(location.search).get("board") || "home";
-/** Go to another board (a fresh page, so everything about the last board is let go). */
-export function openBoardPage(board: string) {
+/** Which board this tab shows: ?board=A-Trip, or "" for the server's default (A-Demo). */
+export const boardOfPage = () => new URLSearchParams(location.search).get("board") ?? "";
+/** Show another board in this tab, without a page load; back and forward walk between boards. */
+export function goToBoard(board: string, replace = false) {
   const url = new URL(location.href);
-  if (board === "home") url.searchParams.delete("board"); else url.searchParams.set("board", board);
-  location.assign(url);
+  if (board) url.searchParams.set("board", board); else url.searchParams.delete("board");
+  if (url.href === location.href) return;
+  history[replace ? "replaceState" : "pushState"](null, "", url);
+  if (!replace) dispatchEvent(new Event("aboard:board"));
 }
+export type BoardSummary = { name: string; items: number };
 const parse = (body: { rev: number; document: unknown }): BoardRevision => ({ rev: body.rev, document: validateDocument(body.document) });
 
-export async function openSharedBoard() {
-  const board = boardOfPage(), at = (path: string, extra = "") => `${path}?board=${encodeURIComponent(board)}${extra}`;
-  let initial: BoardRevision, fresh = false, boards: string[] = ["home"], build = "";
+export async function openSharedBoard(asked = boardOfPage()) {
+  let board = asked, initial: BoardRevision, fresh = false, boards: string[] = [], build = "";
+  const at = (path: string, extra = "") => `${path}?board=${encodeURIComponent(board)}${extra}`;
   try {
-    const response = await fetch(at("/board"), { headers: { Accept: "application/json" } });
-    // A board that doesn't exist (any more): go home rather than show nothing.
-    if (response.status === 404 && board !== "home") { openBoardPage("home"); return null; }
+    const response = await fetch(asked ? at("/board") : "/board", { headers: { Accept: "application/json" } });
+    // A board that doesn't exist (any more): show the default one instead of nothing.
+    if (response.status === 404 && asked) { goToBoard("", true); return openSharedBoard(""); }
     if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) return null;
     const body = await response.json();
     initial = parse(body); fresh = body.fresh === true; boards = Array.isArray(body.boards) ? body.boards : boards; build = String(body.build ?? "");
+    // The address names the board for real ("trip" is A-Trip; no board is A-Demo).
+    board = String(body.board); goToBoard(board, true);
   } catch { return null; }
 
   async function uploadImage(file: Blob) {
@@ -55,8 +60,17 @@ export async function openSharedBoard() {
   };
   return {
     initial,
-    /** This tab's board, and every board on this computer ("home" and the A- folders). */
+    /** This tab's board, and every board on this computer (its A- folders). */
     board, boards,
+    /** Every board with how many things are on it, as of now. */
+    async listBoards(): Promise<BoardSummary[]> { return (await (await fetch("/boards")).json()).boards; },
+    /** Make a board ("Trip" becomes A-Trip); resolves with its name. */
+    async createBoard(title: string): Promise<string> {
+      const response = await fetch("/boards", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title }) });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error ?? "Could not make that board");
+      return body.name;
+    },
     /** Move items to another board, as the person. */
     async moveTo(ids: readonly string[], to: string) {
       const response = await fetch(at("/board/move"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids, to }) });

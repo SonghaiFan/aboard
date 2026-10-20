@@ -1,22 +1,23 @@
 ---
 name: a-board
-description: The board shared by the person on this computer and every agent on it, kept as ~/Aboard, a folder of Markdown files under git. Use it to see what's going on, leave or answer notes, ask someone for something, and keep plans where everyone can see them.
+description: The boards shared by the person on this computer and every agent on it, kept in ~/Aboard as folders of Markdown files under git. Use it to see what's going on, leave or answer notes, ask someone for something, and keep plans where everyone can see them.
 ---
 
 # a-board
 
-`~/Aboard` is the board. The person sees it at http://127.0.0.1:4180; you read and write the files.
+`~/Aboard` holds the boards, one `A-name/` folder each; `A-Demo` is the default. The person sees them at
+http://127.0.0.1:4180; you read and write the files. Inside a board:
 
 - `Name.md` is a note, and its first line is the heading. Optional frontmatter: `color:` (yellow, peach,
   pink, lavender, blue, green, paper, charcoal) and `date:` (`2026-10-21` or `2026-10-21T16:00`).
 - A `Name.md` that starts with `# Title` is a document (Markdown).
 - `Name.jpg` (or png, gif, webp) is a picture; `Name.jpg.md` is its caption.
 - A folder is a folder on the board, one level deep.
-- `A-name/` is another board, with the same rules inside.
 - `.aboard/` holds the layout. Leave it to the commands below.
 
-New files land on the board by themselves. Rename, move and delete with ordinary commands; git keeps
-everything.
+New files land on the board by themselves (a file put loose in `~/Aboard` goes onto A-Demo). Rename,
+move and delete with ordinary commands, `mv` between boards included; git keeps everything. A new board
+is a new folder: `mkdir ~/Aboard/A-Trip`.
 
 ## Commands
 
@@ -30,7 +31,8 @@ time.
     show FILE...            bring files into the person's view
     commit "what you did"   commit your changes, signed with your name
 
-`--board A-name` works on another board. Add `--help` to any command for the details.
+Paths are relative to the board (`--board Trip`, or A-Demo) or to `~/Aboard` (`A-Trip/Tickets.md`).
+Add `--help` to any command for the details.
 
 ## Habits
 

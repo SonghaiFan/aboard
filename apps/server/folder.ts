@@ -94,14 +94,16 @@ export async function readJson<T>(file: string, fallback: T): Promise<T> {
 }
 const visible = (name: string) => !name.startsWith(".") && name !== "node_modules";
 type Found = { path: string; kind: Kind };
-async function listBoard(where: Where): Promise<Found[]> {
+async function listBoard(where: Where, knownPaths: ReadonlySet<string> = new Set()): Promise<Found[]> {
   const dir = boardDir(where.root, where.board);
   const found: Found[] = [];
   const classify = (path: string): Kind | null => IMAGE.test(path) ? "image" : path.endsWith(".md") && !SIDECAR.test(path) ? "note" : null;
   const names = async (path: string) => (await readdir(path, { withFileTypes: true }).catch(() => [])).filter(entry => visible(entry.name)).sort((a, b) => a.name.localeCompare(b.name));
   for (const entry of await names(dir)) {
     // A- folders beside the home board's own things are boards of their own.
-    if (entry.isDirectory() && !where.board && BOARD.test(entry.name)) continue;
+    // At the root of ~/Aboard, A- folders are boards, and other folders belong to whoever made them: only
+    // a folder the old root board already knew (from before boards) counts as part of it.
+    if (entry.isDirectory() && !where.board && (BOARD.test(entry.name) || !knownPaths.has(entry.name))) continue;
     if (entry.isDirectory()) {
       found.push({ path: entry.name, kind: "folder" });
       // Folders don't nest: only files directly inside count.
@@ -119,7 +121,7 @@ const kindClass = (kind: Kind) => kind === "document" ? "note" : kind;
 export async function scanBoard(where: Where, remember?: (path: string) => Promise<string | null>): Promise<BoardState & { placed: boolean }> {
   const dir = boardDir(where.root, where.board), paths = boardPaths(dir), layout = await readJson<Layout>(paths.layout, { version: 1, items: {} }), rich = await readJson<Rich>(paths.rich, {});
   const known = Object.entries(layout.items ?? {}).filter(([, entry]) => entry && typeof entry.path === "string");
-  const found = await listBoard(where), present = new Set(found.map(file => file.path));
+  const found = await listBoard(where, new Set(known.map(([, entry]) => entry.path))), present = new Set(found.map(file => file.path));
   const idOf = new Map<string, string>(known.filter(([, entry]) => present.has(entry.path)).map(([id, entry]) => [entry.path, id]));
   // Files that moved or were renamed outside Aboard keep their id: first by name, then one-for-one within a folder.
   const missing = known.filter(([, entry]) => !present.has(entry.path));
