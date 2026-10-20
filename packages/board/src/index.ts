@@ -10,6 +10,9 @@ export { ImageViewport, type ImageViewportProps } from "./react/ImageViewport.js
 export { ObjectControls, type CreationOption } from "./react/ObjectControls.js";
 export { CameraControls, useBoardCamera, type BoardCamera } from "./react/CameraControls.js";
 
-export { ActionButton } from "./react/ActionButton.js";
+export { ActionButton, type ActionIcon } from "./react/ActionButton.js";
+export { useBoardGesture, useBoardDeleteZone, useBoardRemoved } from "./react/gesture.js";
+export type { BoardGesture, DragIntent } from "./react/controller.js";
+export { selectionActions, type SelectionAction } from "./react/actions.js";
 
 export * from "./standalone/index.js";

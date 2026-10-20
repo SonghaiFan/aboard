@@ -1,3 +1,4 @@
+import { folderTint } from "./Containers.js";
 import { memo, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type CSSProperties, type ReactNode } from "react";
 import { createBoardStore, stackClipAnchor, stackClipKind, type BoardCommit, type BoardDocument, type BoardItem, type BoardStore, type JsonValue } from "../core/index.js";
 import { Context, SurfaceContext, useBoard } from "./context.js";
@@ -29,7 +30,7 @@ const Item = memo(function Item({ item, definition, selected, controller, stackS
     previousPreview.current = preview;
   }, [preview]);
   return <>
-    {item.kind === "folder" && !definition && <div ref={backing} className="fboard-folder-backing" aria-hidden="true" style={{ width: item.width, height: item.height }}><div className="fboard-folder-back" /></div>}
+    {item.kind === "folder" && !definition && <div ref={backing} className="fboard-folder-backing" aria-hidden="true" style={{ width: item.width, height: item.height, ...(folderTint(item.data) ? { "--folder-tint": folderTint(item.data) } : {}) } as React.CSSProperties}><div className="fboard-folder-back" /></div>}
     <div ref={node} className={`fboard-item${item.kind === "folder" ? " fboard-folder" : ""}`} data-board-item={item.id} data-selected={selected || undefined} data-preview={preview || undefined}
     tabIndex={0} onFocus={event => { if (event.target === event.currentTarget) board.select(item.id); }}
     onKeyDown={event => {

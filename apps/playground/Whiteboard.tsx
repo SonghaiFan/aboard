@@ -11,8 +11,12 @@ import {
   defineItemType,
   useBoard,
   useBoardCamera,
+  useBoardDeleteZone,
+  useBoardGesture,
+  useBoardRemoved,
   useBoardSnapshot,
   validateDocument,
+  type BoardGesture,
   type BoardCommit,
   type BoardDocument,
   type BoardItem,
@@ -55,17 +59,28 @@ export const NOTE_COLORS = [
   { label: "Charcoal Dark", value: "#2b2e31", border: "#44494e", isDark: true },
 ] as const;
 
-function StickyCard({ item }: ItemComponentProps<StickyData>) {
-  const board = useBoard();
-  const { tone, color } = item.data;
-  const currentColor =
-    color ??
-    (tone !== undefined ? TONE_MAP[tone] ?? NOTE_COLORS[0].value : NOTE_COLORS[0].value);
-  const isDark = currentColor === "#2b2e31" || tone === 5;
+export const FOLDER_COLORS = [
+  { label: "Lavender", value: "#8f88b5", border: "#8f88b5" },
+  { label: "Graphite", value: "#5d636a", border: "#5d636a" },
+  { label: "Cobalt", value: "#2a52d9", border: "#2a52d9" },
+  { label: "Teal", value: "#1f8a9a", border: "#1f8a9a" },
+  { label: "Moss", value: "#2f7d57", border: "#2f7d57" },
+  { label: "Amber", value: "#d98a1f", border: "#d98a1f" },
+  { label: "Rose", value: "#d4476b", border: "#d4476b" },
+  { label: "Violet", value: "#7a4fd6", border: "#7a4fd6" },
+] as const;
 
-  const setColor = (newColor: string) => {
-    board.updateData(item.id, { color: newColor });
-  };
+function noteColor({ tone, color }: StickyData): string {
+  return (
+    color ??
+    (tone !== undefined ? TONE_MAP[tone] ?? NOTE_COLORS[0].value : NOTE_COLORS[0].value)
+  );
+}
+
+function StickyCard({ item }: ItemComponentProps<StickyData>) {
+  const { tone } = item.data;
+  const currentColor = noteColor(item.data);
+  const isDark = currentColor === "#2b2e31" || tone === 5;
 
   return (
     <article
@@ -79,31 +94,6 @@ function StickyCard({ item }: ItemComponentProps<StickyData>) {
         label="Note"
         placeholder="Write something…"
       />
-      <div
-        className="wb-sticky-palette"
-        role="toolbar"
-        aria-label="Note colors"
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {NOTE_COLORS.map((c) => (
-          <button
-            key={c.value}
-            type="button"
-            className={`wb-color-dot ${currentColor === c.value ? "is-active" : ""}`}
-            style={
-              {
-                "--dot-bg": c.value,
-                "--dot-border": c.border,
-              } as React.CSSProperties
-            }
-            title={c.label}
-            aria-label={`Color note ${c.label}`}
-            tabIndex={-1}
-            onClick={() => setColor(c.value)}
-          />
-        ))}
-      </div>
     </article>
   );
 }
@@ -212,7 +202,7 @@ const starter: BoardDocument = {
       220,
       155,
       "#dcfce7",
-      "Palette & Mood\n\nCurated tones inspired by fine stationery. Hover or select any note to change its color.",
+      "Palette & Mood\n\nCurated tones inspired by fine stationery. Select a note to change its color from the bottom bar.",
     ),
     note(
       "dark-note",
@@ -284,7 +274,7 @@ const starter: BoardDocument = {
       915,
       465,
       270,
-      175,
+      270,
       "Field Notebook",
     ),
     note(
@@ -310,7 +300,7 @@ const starter: BoardDocument = {
     note(
       "corners-note",
       915,
-      660,
+      755,
       270,
       130,
       "#ede9fe",
@@ -334,7 +324,7 @@ const templates = {
     type: "folder",
     kind: "folder",
     width: 240,
-    height: 170,
+    height: 240,
     data: { title: "Folder" },
   },
 } as const;
@@ -351,15 +341,80 @@ const creation: readonly CreationOption[] = [
 function Chrome({
   status,
   notify,
+  setHost,
 }: {
   status: string;
   notify: (message: string) => void;
+  setHost: (host: HTMLElement | null) => void;
 }) {
   const board = useBoard(),
     state = useBoardSnapshot(),
     camera = useBoardCamera(),
     file = useRef<HTMLInputElement>(null);
+  const selection = state.document.items.filter((item) =>
+    state.selectedIds.includes(item.id),
+  );
+  const colors = useColorTargets();
+  const [picking, setPicking] = useState(false);
+  useEffect(() => {
+    if (!picking) return;
+    const away = (event: PointerEvent) => {
+      if (!(event.target as Element).closest?.(".wb-color-picker")) setPicking(false);
+    };
+    const esc = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPicking(false);
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [picking]);
+  useEffect(() => {
+    if (!colors) setPicking(false);
+  }, [colors]);
+  const [expanded, setExpanded] = useState(false);
+  const gesture = useBoardGesture(), deleteZone = useBoardDeleteZone();
+  const [removed, setRemoved] = useState<{ count: number; at: number } | null>(null);
+  useBoardRemoved((count) => setRemoved({ count, at: Date.now() }));
+  useEffect(() => {
+    if (!removed) return;
+    const timer = setTimeout(() => setRemoved(null), 4000);
+    return () => clearTimeout(timer);
+  }, [removed]);
+  // One bar, one stage at a time: dragging > selection > undo toast > open container > rest.
+  const stage = state.previewId
+    ? "hidden"
+    : gesture
+      ? "drag"
+      : selection.length
+        ? "selected"
+        : removed
+          ? "toast"
+          : state.openFolderId || state.openStackId
+            ? "container"
+            : "rest";
+  useEffect(() => {
+    if (stage !== "rest" && stage !== "container") setExpanded(false);
+  }, [stage]);
+  useEffect(() => {
+    if (!expanded) return;
+    const away = (event: PointerEvent) => {
+      if (!(event.target as Element).closest?.(".wb-dock")) setExpanded(false);
+    };
+    const esc = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setExpanded(false);
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [expanded]);
   const add = (kind: keyof typeof templates) => {
+    setExpanded(false);
     const { x, y, zoom } = camera?.getCamera() ?? { x: 0, y: 0, zoom: 1 },
       count = state.document.items.length % 6;
     const id = board.create(templates[kind], {
@@ -463,17 +518,87 @@ function Chrome({
           />
         </div>
       </div>
-      <nav className="wb-dock" aria-label="Add to board">
-        <button type="button" onClick={() => add("note")}>
-          Note
+      <nav className="wb-dock" aria-label="Board tools" data-expanded={expanded} data-stage={stage}>
+        <div className="wb-dock-drag" aria-live="polite">
+          <span className="wb-drag-label">
+            <DragIcon intent={gesture?.intent ?? "move"} />
+            {gesture && dragLabel(gesture, state.document.items)}
+          </span>
+          <span className="wb-trash" ref={deleteZone}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3" /></svg>
+            <span>Drop to delete</span>
+          </span>
+        </div>
+        <div className="wb-dock-toast" role="status">
+          {removed && (
+            <>
+              <span className="wb-toast-label">
+                {removed.count === 1 ? "1 item" : `${removed.count} items`} deleted
+              </span>
+              <button
+                type="button"
+                className="wb-toast-undo"
+                disabled={!state.canUndo}
+                onClick={() => {
+                  board.undo();
+                  setRemoved(null);
+                }}
+              >
+                Undo
+              </button>
+            </>
+          )}
+        </div>
+        {colors && (
+          <div className="wb-color-picker" data-open={picking || undefined}>
+            <button
+              type="button"
+              className="wb-color-current"
+              style={{ "--dot-bg": colors.current ?? "conic-gradient(#d4476b, #d98a1f, #2f7d57, #2a52d9, #7a4fd6, #d4476b)" } as React.CSSProperties}
+              aria-label="Color"
+              title="Color"
+              aria-haspopup="true"
+              aria-expanded={picking}
+              onClick={() => setPicking((open) => !open)}
+            />
+            {picking && (
+              <div className="wb-color-popover" role="dialog" aria-label="Colors">
+                <ColorSwatches colors={colors} />
+              </div>
+            )}
+          </div>
+        )}
+        <div className="wb-dock-actions" ref={setHost} />
+        <div className="wb-dock-create" inert={!expanded}>
+          <div className="wb-dock-create-inner">
+
+        <button type="button" title="Note" onClick={() => add("note")}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v10l-5 6H5z"/><path d="M14 20v-6h5"/></svg>
+          <span className="wb-label">Note</span>
         </button>
-        <button type="button" onClick={() => add("document")}>
-          Document
+        <button type="button" title="Document" onClick={() => add("document")}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>
+          <span className="wb-label">Document</span>
         </button>
-        <button type="button" onClick={() => add("folder")}>
-          Folder
+        <button type="button" title="Folder" onClick={() => add("folder")}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          <span className="wb-label">Folder</span>
         </button>
         <ImageImport label="Image" resolveAsset={storeImage} />
+          </div>
+        </div>
+        <button
+          type="button"
+          className="wb-dock-plus"
+          title={expanded ? "Close" : "Add"}
+          aria-label={expanded ? "Close add menu" : "Add to board"}
+          aria-expanded={expanded}
+          onClick={() => setExpanded((v) => !v)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </button>
       </nav>
       <p className="wb-status" role="status">
         {status}
@@ -481,8 +606,82 @@ function Chrome({
     </>
   );
 }
+type ColorTargets = NonNullable<ReturnType<typeof useColorTargets>>;
+/** Colors apply to the selection (all notes or all folders), or to the open folder when nothing inside it is selected. */
+function useColorTargets() {
+  const board = useBoard(), state = useBoardSnapshot();
+  const selection = state.document.items.filter((item) => state.selectedIds.includes(item.id));
+  const openFolder = state.openStackId ? undefined : state.document.items.find((item) => item.id === state.openFolderId);
+  const targets = selection.length ? selection : openFolder ? [openFolder] : [];
+  const kind = !targets.length ? null : targets.every((item) => item.type === "sticky") ? "sticky" : targets.every((item) => item.type === "folder") ? "folder" : null;
+  if (!kind) return null;
+  const palette = kind === "folder" ? FOLDER_COLORS : NOTE_COLORS;
+  const values = new Set(targets.map((item) => kind === "folder" ? ((item.data as { color?: string }).color ?? DEFAULT_FOLDER_COLOR) : noteColor(item.data as StickyData)));
+  return {
+    kind, palette, values,
+    current: values.size === 1 ? [...values][0] : undefined,
+    apply: (value: string) => targets.forEach((item) => board.updateData(item.id, { color: value })),
+  };
+}
+const DEFAULT_FOLDER_COLOR = "#8f88b5";
+function ColorSwatches({ colors }: { colors: ColorTargets }) {
+  return (
+    <div className="wb-swatches" role="group" aria-label="Colors">
+      {colors.palette.map((c) => (
+        <button
+          key={c.value}
+          type="button"
+          className={`wb-color-dot ${colors.values.has(c.value) ? "is-active" : ""}`}
+          style={{ "--dot-bg": c.value, "--dot-border": c.border } as React.CSSProperties}
+          title={c.label}
+          aria-label={`Color ${c.label}`}
+          aria-pressed={colors.values.has(c.value)}
+          onClick={() => colors.apply(c.value)}
+        />
+      ))}
+    </div>
+  );
+}
+function Controls({ host }: { host: HTMLElement | null }) {
+  const colors = useColorTargets();
+  return (
+    <ObjectControls
+      creation={creation}
+      doubleClickCreate="Note"
+      actionsHost={host}
+      primary={PRIMARY_ACTIONS}
+      confirmFolderDelete={false}
+      menuHeader={colors && <ColorSwatches colors={colors} />}
+    />
+  );
+}
+const PRIMARY_ACTIONS = ["open", "folder", "stack", "move-out", "delete"] as const;
+function dragLabel({ intent, count, targetId }: BoardGesture, items: readonly BoardItem[]) {
+  const what = count === 1 ? "1 item" : `${count} items`;
+  const target = items.find((item) => item.id === targetId)?.data as { title?: unknown } | undefined;
+  switch (intent) {
+    case "file": return `Release to add to ${typeof target?.title === "string" ? target.title : "folder"}`;
+    case "stack": return "Hold, then release to stack";
+    case "detach": return "Release to take out";
+    case "return": return "Release to put back";
+    case "delete": return `Release to delete ${what}`;
+    default: return `Moving ${what}`;
+  }
+}
+function DragIcon({ intent }: { intent: BoardGesture["intent"] }) {
+  const path = {
+    move: "M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3",
+    file: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 10v6M9 13l3 3 3-3",
+    stack: "M3 8l9-4 9 4-9 4zM3 13l9 4 9-4",
+    detach: "M7 17L17 7M9 7h8v8",
+    return: "M17 7L7 17M15 17H7V9",
+    delete: "M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3",
+  }[intent];
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>;
+}
 export function Whiteboard() {
   const [store, setStore] = useState<BoardStore | null>(null);
+  const [host, setHost] = useState<HTMLElement | null>(null);
   const [status, setStatus] = useState(SAVED),
     timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
@@ -548,9 +747,9 @@ export function Whiteboard() {
         onCommit={save}
         label="Whiteboard"
       >
-        <ObjectControls creation={creation} doubleClickCreate="Note" />
+        <Controls host={host} />
         <CameraControls />
-        <Chrome status={status} notify={notify} />
+        <Chrome status={status} notify={notify} setHost={setHost} />
       </Board>
     </div>
   );

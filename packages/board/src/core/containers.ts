@@ -68,9 +68,11 @@ export function normalizeStacks(items: BoardItem[]) {
 export function folderPocket(item: BoardItem, folder: BoardItem, rank: number): Pose {
   const hash = [...item.id].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 7);
   const scale = Math.min(folder.width * .88 / item.width, folder.height * .82 / item.height);
-  return { x: folder.x + folder.width / 2 + (hash % 7 - 3) - item.width / 2,
-    y: folder.y + 12 - Math.min(rank, 3) * 3 + item.height * scale / 2 - item.height / 2,
-    scale, rotation: (hash % 15 - 7) * .5 };
+  // The top sheets fan out of the pocket like a small real stack: the front one leans left, the next right.
+  const fan = Math.min(rank, 2), lean = [0, -1, 1][fan];
+  return { x: folder.x + folder.width / 2 + (hash % 5 - 2) + lean * folder.width * .07 - item.width / 2,
+    y: folder.y + 12 - fan * 7 + item.height * scale / 2 - item.height / 2,
+    scale: scale * (1 - fan * .04), rotation: (hash % 5 - 2) * .4 + lean * 4 };
 }
 export function layoutBoard(doc: BoardDocument, openFolderId: string | null, openStackId: string | null, spaceFolderId: string | null = null): Map<string, Pose> {
   const layout = new Map(doc.items.map(item => [item.id, poseOf(item)]));
