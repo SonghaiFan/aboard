@@ -12,12 +12,10 @@
     },
     {
       "name": "board-scratch",
-      "runtimeExecutable": "env",
+      "runtimeExecutable": "sh",
       "runtimeArgs": [
-        "PORT=4187",
-        "ABOARD_DIR=.aboard-scratch",
-        "node",
-        "scripts/serve-library.mjs"
+        "-c",
+        "PORT=4187 ABOARD_DIR=\"$HOME/Aboard-scratch\" exec node scripts/serve-library.mjs"
       ],
       "port": 4187
     }

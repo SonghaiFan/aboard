@@ -7,8 +7,12 @@ import {
   EditableText,
   ImageImport,
   ObjectControls,
+  boundsOf,
   createBoardStore,
   defineItemType,
+  fitCamera,
+  layoutBoard,
+  poseBounds,
   useBoard,
   useBoardCamera,
   useBoardDeleteZone,
@@ -695,6 +699,43 @@ function startingBoard(document: BoardDocument | null): BoardDocument {
   return !document || !document.items.length || oldStarter ? starter : squareFolders(document);
 }
 type Show = (ids: string[], select: boolean) => void;
+/**
+ * Each board opens fitted to its contents. Once the person moves around it themselves (pan, zoom, fit),
+ * that view is remembered for the board in this browser and comes back next time; views that only the
+ * opening fit or an agent produced are not kept.
+ */
+function CameraMemory({ name }: { name: string }) {
+  const board = useBoard(), camera = useBoardCamera();
+  useEffect(() => {
+    if (!camera) return;
+    const key = `aboard-camera:${name}`, root = document.querySelector<HTMLElement>(".wb .fboard-viewport");
+    let saved: { x: number; y: number; zoom: number } | null = null;
+    try { saved = JSON.parse(localStorage.getItem(key) ?? "null"); } catch { /* storage may be unavailable */ }
+    if (saved && [saved.x, saved.y, saved.zoom].every(Number.isFinite)) camera.setCamera(saved);
+    else if (root) {
+      const state = board.getSnapshot(), poses = layoutBoard(state.document, state.openFolderId, state.openStackId, state.spaceFolderId);
+      const shown = state.document.items.filter((item) => !item.folderId).map((item) => poseBounds(poses.get(item.id)!, item.width, item.height));
+      camera.setCamera(fitCamera(boundsOf(shown), root.clientWidth, root.clientHeight));
+    }
+    // Only views the person chose are kept: anything they do with pointer, wheel or keys on the board. Listening
+    // in the capture phase marks the gesture before the board moves the camera in answer to it.
+    let chosen = false, timer: ReturnType<typeof setTimeout> | undefined;
+    const choose = () => { chosen = true; };
+    const host = document.querySelector<HTMLElement>(".wb");
+    const listen = { capture: true, passive: true };
+    host?.addEventListener("pointerdown", choose, listen); host?.addEventListener("wheel", choose, listen); host?.addEventListener("keydown", choose, listen);
+    const off = camera.subscribeCamera(() => {
+      if (!chosen) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => { try { localStorage.setItem(key, JSON.stringify(camera.getCamera())); } catch { /* not kept */ } }, 300);
+    });
+    return () => {
+      off(); clearTimeout(timer);
+      host?.removeEventListener("pointerdown", choose, listen); host?.removeEventListener("wheel", choose, listen); host?.removeEventListener("keydown", choose, listen);
+    };
+  }, [board, camera, name]);
+  return null;
+}
 /** Tells the shared board what this tab shows (agents read it as the person's view), and follows agents' requests to show items. */
 function SharedLink({ shared, showRef }: { shared: SharedBoard; showRef: { current: Show | null } }) {
   const board = useBoard(), camera = useBoardCamera();
@@ -821,6 +862,7 @@ export function Whiteboard() {
         <CameraControls />
         <Chrome status={status} notify={notify} setHost={setHost} shared={shared} />
         {shared && <SharedLink shared={shared} showRef={showRef} />}
+        <CameraMemory name={shared?.board ?? "this-browser"} />
       </Board>
     </div>
   );

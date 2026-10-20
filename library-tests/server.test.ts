@@ -324,6 +324,11 @@ test("every A- folder is a board of its own; things move between boards as files
     const back = await board.post("/board/move?board=A-demo", { ids: [tickets], to: "home" });
     assert.deepEqual(await back.json(), { moved: 1, to: "home" });
     assert.ok((await listing(board.dir)).includes("Tickets.md"));
+    // A confused tab on home sends A-demo's items with home's: they are refused, the rest is kept.
+    const homeNow = await board.board(), demoNow = await board.board().then(() => fetch(`${board.origin}/board?board=A-demo`)).then(response => response.json());
+    const mixed = { version: 1, items: [...homeNow.document.items, ...demoNow.document.items, note("fresh-home", "New on home")] };
+    const pushed = await (await board.post("/board", { base: homeNow.rev, document: mixed })).json();
+    assert.deepEqual(pushed.document.items.map((item: any) => item.id).sort(), [...homeNow.document.items.map((item: any) => item.id), "fresh-home"].sort());
     assert.match((await board.call("read_board", { board: "A-nowhere" })).content[0].text, /There is no board "A-nowhere". Boards: home, A-demo/);
     assert.equal((await fetch(`${board.origin}/board?board=A-nowhere`)).status, 404);
   } finally { await board.stop(); }

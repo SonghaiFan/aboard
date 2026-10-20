@@ -187,7 +187,12 @@ export async function createBoardHost(options: BoardHostOptions) {
         const incoming = validateDocument(value), current = store.getSnapshot().document, ancestor = revisions.get(base);
         // A base this server never saw (it restarted since): the tab must merge what is here now first.
         if (!ancestor) throw Object.assign(new Error("The board changed since this tab last heard; merge and retry."), { status: 409, latest: { rev, document: current } });
-        const merged = base === rev ? incoming : mergeDocuments(ancestor, incoming, current);
+        // Items that live on another board never arrive through this one, whatever a confused tab sends.
+        const elsewhere = new Set([...ready.values()].filter(other => other.which !== which).flatMap(other => other.store.getSnapshot().document.items.map(item => item.id)));
+        const foreign = incoming.items.filter(item => elsewhere.has(item.id) && !ancestor.items.some(known => known.id === item.id));
+        if (foreign.length) console.error(`Aboard: refused ${foreign.length} items sent to ${boardName(which)} that belong on another board.`);
+        const accepted = foreign.length ? validateDocument({ version: 1, items: incoming.items.filter(item => !foreign.includes(item)).map(item => item.folderId && foreign.some(other => other.id === item.folderId) ? { ...item, folderId: undefined } : item) }) : incoming;
+        const merged = base === rev ? accepted : mergeDocuments(ancestor, accepted, current);
         if (!sameBoardDocument(merged, current)) store.receive(merged);
         return { rev, document: store.getSnapshot().document };
       };
