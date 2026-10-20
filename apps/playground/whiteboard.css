@@ -79,6 +79,24 @@
   color: #f8f9fa;
 }
 .wb .fboard-item:not([data-presenting]) .wb-sticky { content-visibility: auto; }
+/* When a note happens: quiet by default, solid ink for today, struck through once it has passed. */
+.wb-when {
+  position: absolute;
+  left: 14px;
+  bottom: 11px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font: 600 11px/18px var(--font);
+  letter-spacing: .01em;
+  white-space: nowrap;
+  color: rgb(43 46 49 / .72);
+  background: rgb(43 46 49 / .07);
+  pointer-events: none;
+}
+.wb-when[data-today] { color: #fafbfb; background: #2b2e31; }
+.wb-when[data-past] { opacity: .5; text-decoration: line-through; }
+.wb-sticky-dark .wb-when { color: rgb(248 249 250 / .8); background: rgb(255 255 255 / .12); }
+.wb-sticky-dark .wb-when[data-today] { color: #2b2e31; background: #f8f9fa; }
 
 /* Note colors in the bottom dock */
 .wb-dock-colors {

@@ -9,6 +9,17 @@
         "dev"
       ],
       "port": 3000
+    },
+    {
+      "name": "board-scratch",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "PORT=4187",
+        "FRANKLIN_BOARD_DIR=.franklin-scratch",
+        "node",
+        "scripts/serve-library.mjs"
+      ],
+      "port": 4187
     }
   ]
 }

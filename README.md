@@ -11,6 +11,26 @@ controls, spring motion and undo/redo.
 - Standalone components (no board): [ExpandableCard, CardStack, ImageStack, CardFolder](docs/react-library-standalone.md)
 - Design notes: [`docs/`](docs/react-library-foundation.md)
 
+## A board you share with your agents
+
+Run Franklin locally and the board lives in a file on your computer, `.franklin/board.json`, not in one
+browser. You, every open tab, and every agent work on the same board: a family board ("Jessica has yoga
+at four", "who's on the school run?"), a project wall, a shared to-do list. Agent edits appear live, and
+you can undo them.
+
+```sh
+npm install && npm run dev              # http://127.0.0.1:4180
+node scripts/board.mjs read_board       # any agent, any shell
+```
+
+- **Agents get eight tools** (read, add, update, arrange, organize, delete, show). They reach them through
+  MCP (`.mcp.json` sets it up for Claude Code; `http://127.0.0.1:4180/mcp` for HTTP clients), plain HTTP
+  (`POST /agent/call`), or the CLI, which also works when the server is off.
+- **The skill** in [`.claude/skills/franklin-board`](.claude/skills/franklin-board/SKILL.md) teaches agents
+  in a fork how this board is used: read it first, color per person, dates on plans, and a morning upkeep
+  that a scheduled task can run.
+- Details: [docs/agent-api.md](docs/agent-api.md).
+
 ## Develop
 
 ```sh

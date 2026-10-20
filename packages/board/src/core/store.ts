@@ -270,6 +270,19 @@ export function createBoardStore(initial: BoardDocument, options: number | Board
     },
     undo() { assertIdle(); editingId = null; historyGroup = undefined; const previous = past.pop(); if (!previous) return; future.push(document); document = previous; emit("undo", "Undo"); },
     redo() { assertIdle(); editingId = null; historyGroup = undefined; const next = future.pop(); if (!next) return; past.push(document); document = next; emit("redo", "Redo"); },
+    /**
+     * Adopt a document that changed elsewhere (another tab, an agent) without leaving the session: selection,
+     * open containers and editing survive where their items do, and the change is one undo step here.
+     */
+    receive(value: unknown) {
+      assertIdle();
+      let next: BoardDocument; updating = true;
+      try { const draft = structuredClone(value) as BoardDocument; if (Array.isArray(draft?.items)) normalizeStacks(draft.items); next = prepare(draft, document); } finally { updating = false; }
+      if (next.items.length === document.items.length && next.items.every((item, index) => item === document.items[index])) return;
+      past.push(document); if (past.length > historyLimit) past.shift();
+      future.length = 0; historyGroup = undefined;
+      document = next; emit("remote", "Remote change");
+    },
     load(value: unknown) {
       assertIdle();
       let next: BoardDocument; updating = true;

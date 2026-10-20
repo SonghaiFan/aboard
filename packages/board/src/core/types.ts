@@ -30,7 +30,8 @@ export interface BoardSnapshot {
   canRedo: boolean;
 }
 export interface BoardCommit {
-  source: "local" | "undo" | "redo" | "external";
+  /** `remote`: adopted from elsewhere (another tab, an agent) through `receive`. */
+  source: "local" | "undo" | "redo" | "external" | "remote";
   label: string;
   document: BoardDocument;
 }

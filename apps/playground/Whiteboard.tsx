@@ -34,51 +34,16 @@ import {
   scheduleSave,
   storeImage,
 } from "./whiteboard-storage.js";
+import { DEFAULT_FOLDER_COLOR, FOLDER_COLORS, NOTE_COLORS, noteColor, type StickyData } from "./whiteboard-palette.js";
+import { WhenChip } from "./whiteboard-date.js";
+import { openSharedBoard, type SharedBoard } from "./whiteboard-shared.js";
 
 const SAVED = "Saved in this browser";
-/** `tone` picks a grey from legacy palette; `color` is the modern note color hex. */
-type StickyData = { text: string; tone?: number; color?: string };
-
-const TONE_MAP: Record<number, string> = {
-  0: "#fafbfb",
-  1: "#e0e3e5",
-  2: "#d0d4d7",
-  3: "#bfc4c8",
-  4: "#a9aeb2",
-  5: "#2b2e31",
-};
-
-export const NOTE_COLORS = [
-  { label: "Canary Yellow", value: "#fef3c7", border: "#fde68a" },
-  { label: "Warm Peach", value: "#ffedd5", border: "#fed7aa" },
-  { label: "Rose Pink", value: "#fce7f3", border: "#fbcfe8" },
-  { label: "Lavender", value: "#ede9fe", border: "#ddd6fe" },
-  { label: "Sky Blue", value: "#e0f2fe", border: "#bae6fd" },
-  { label: "Sage Green", value: "#dcfce7", border: "#bbf7d0" },
-  { label: "Studio Paper", value: "#fafbfb", border: "#e0e3e5" },
-  { label: "Charcoal Dark", value: "#2b2e31", border: "#44494e", isDark: true },
-] as const;
-
-export const FOLDER_COLORS = [
-  { label: "Lavender", value: "#8f88b5", border: "#8f88b5" },
-  { label: "Graphite", value: "#5d636a", border: "#5d636a" },
-  { label: "Cobalt", value: "#2a52d9", border: "#2a52d9" },
-  { label: "Teal", value: "#1f8a9a", border: "#1f8a9a" },
-  { label: "Moss", value: "#2f7d57", border: "#2f7d57" },
-  { label: "Amber", value: "#d98a1f", border: "#d98a1f" },
-  { label: "Rose", value: "#d4476b", border: "#d4476b" },
-  { label: "Violet", value: "#7a4fd6", border: "#7a4fd6" },
-] as const;
-
-function noteColor({ tone, color }: StickyData): string {
-  return (
-    color ??
-    (tone !== undefined ? TONE_MAP[tone] ?? NOTE_COLORS[0].value : NOTE_COLORS[0].value)
-  );
-}
+const SHARED = "Shared board · saved on this computer";
+const OFFLINE = "Can't reach the board server — your changes stay in this tab";
 
 function StickyCard({ item }: ItemComponentProps<StickyData>) {
-  const { tone } = item.data;
+  const { tone, date } = item.data;
   const currentColor = noteColor(item.data);
   const isDark = currentColor === "#2b2e31" || tone === 5;
 
@@ -94,6 +59,7 @@ function StickyCard({ item }: ItemComponentProps<StickyData>) {
         label="Note"
         placeholder="Write something…"
       />
+      {date && <WhenChip value={date} />}
     </article>
   );
 }
@@ -342,10 +308,12 @@ function Chrome({
   status,
   notify,
   setHost,
+  shared,
 }: {
   status: string;
   notify: (message: string) => void;
   setHost: (host: HTMLElement | null) => void;
+  shared: SharedBoard | null;
 }) {
   const board = useBoard(),
     state = useBoardSnapshot(),
@@ -450,7 +418,7 @@ function Chrome({
     try {
       board.load(
         squareFolders(
-          await adoptImages(validateDocument(JSON.parse(await selected.text()))),
+          await (shared ? shared.adoptImages : adoptImages)(validateDocument(JSON.parse(await selected.text()))),
         ),
       );
       notify("Board opened");
@@ -586,7 +554,7 @@ function Chrome({
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
           <span className="wb-label">Folder</span>
         </button>
-        <ImageImport label="Image" resolveAsset={storeImage} />
+        <ImageImport label="Image" resolveAsset={shared ? shared.uploadImage : storeImage} />
           </div>
         </div>
         <button
@@ -625,7 +593,6 @@ function useColorTargets() {
     apply: (value: string) => targets.forEach((item) => board.updateData(item.id, { color: value })),
   };
 }
-const DEFAULT_FOLDER_COLOR = "#8f88b5";
 function ColorSwatches({ colors }: { colors: ColorTargets }) {
   return (
     <div className="wb-swatches" role="group" aria-label="Colors">
@@ -693,36 +660,80 @@ function DragIcon({ intent }: { intent: BoardGesture["intent"] }) {
   }[intent];
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>;
 }
+/** What a new board starts from: the saved board, unless it is empty or the retired four-card starter. */
+function startingBoard(document: BoardDocument | null): BoardDocument {
+  const oldStarter = document && document.items.length === 4 && document.items.every((it) => ["hello", "add", "drop", "keep"].includes(it.id));
+  return !document || !document.items.length || oldStarter ? starter : squareFolders(document);
+}
+type Show = (ids: string[], select: boolean) => void;
+/** Tells the shared board what this tab shows (agents read it as the person's view), and follows agents' requests to show items. */
+function SharedLink({ shared, showRef }: { shared: SharedBoard; showRef: { current: Show | null } }) {
+  const board = useBoard(), camera = useBoardCamera();
+  useEffect(() => {
+    if (!camera) return;
+    // The canvas fills the window; the top bar and the dock cover its edges.
+    const report = () => {
+      const { x, y, zoom } = camera.getCamera(), state = board.getSnapshot();
+      shared.presence({
+        view: { x: (16 - x) / zoom, y: (64 - y) / zoom, width: Math.max(1, innerWidth - 32) / zoom, height: Math.max(1, innerHeight - 160) / zoom },
+        selection: state.selectedIds, open: state.previewId, folder: state.openFolderId,
+        // An open document counts as being edited: agents leave it alone while someone reads or writes it.
+        editing: state.editingId ?? state.previewId,
+      });
+    };
+    report();
+    const offCamera = camera.subscribeCamera(report), offBoard = board.subscribe(report);
+    addEventListener("resize", report);
+    return () => { offCamera(); offBoard(); removeEventListener("resize", report); };
+  }, [board, camera, shared]);
+  useEffect(() => {
+    showRef.current = (ids, select) => {
+      const state = board.getSnapshot(), byId = new Map(state.document.items.map((item) => [item.id, item]));
+      // Items inside a closed folder are shown by their folder.
+      const targets = [...new Set(ids.filter((id) => byId.has(id)).map((id) => { const item = byId.get(id)!; return item.folderId && item.folderId !== state.openFolderId ? item.folderId : id; }))];
+      if (state.previewId) board.closePreview();
+      if (state.spaceFolderId && targets.some((id) => byId.get(id)!.folderId !== state.spaceFolderId)) board.back();
+      camera?.fitView(targets.length ? targets : undefined);
+      if (select) board.selectMany(targets);
+    };
+    return () => { showRef.current = null; };
+  }, [board, camera, showRef]);
+  return null;
+}
 export function Whiteboard() {
   const [store, setStore] = useState<BoardStore | null>(null);
+  const [shared, setShared] = useState<SharedBoard | null>(null);
   const [host, setHost] = useState<HTMLElement | null>(null);
   const [status, setStatus] = useState(SAVED),
-    timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    resting = useRef(SAVED),
+    timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
+    showRef = useRef<Show | null>(null);
   useEffect(() => {
     let live = true;
-    loadBoard().then(
-      (document) => {
-        if (live) {
-          const isOldStarter =
-            document &&
-            document.items.length === 4 &&
-            document.items.every((it) =>
-              ["hello", "add", "drop", "keep"].includes(it.id),
-            );
-          const docToLoad =
-            !document || document.items.length === 0 || isOldStarter
-              ? starter
-              : squareFolders(document);
-          setStore((current) => current ?? createBoardStore(docToLoad));
-        }
-      },
-      () => {
+    void (async () => {
+      // Served by Franklin's local server: the board on this computer, shared with every tab and agent.
+      const remote = await openSharedBoard();
+      if (remote) {
+        const document = remote.empty
+          ? await remote.adoptImages(startingBoard(await loadBoard().catch(() => null)))
+          : squareFolders(remote.initial.document);
+        if (!live) return;
+        resting.current = SHARED;
+        setStatus(SHARED);
+        setShared(remote);
+        setStore((current) => current ?? createBoardStore(document));
+        return;
+      }
+      try {
+        const document = startingBoard(await loadBoard());
+        if (live) setStore((current) => current ?? createBoardStore(document));
+      } catch {
         if (live) {
           setStore((current) => current ?? createBoardStore(starter));
           setStatus("Could not read your saved board");
         }
-      },
-    );
+      }
+    })();
     return () => {
       live = false;
     };
@@ -730,7 +741,7 @@ export function Whiteboard() {
   const notify = useCallback((message: string) => {
     setStatus(message);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setStatus(SAVED), 2600);
+    timer.current = setTimeout(() => setStatus(resting.current), 2600);
   }, []);
   const save = useCallback((event: BoardCommit) => {
     scheduleSave(event.document, (ok) =>
@@ -739,6 +750,22 @@ export function Whiteboard() {
       ),
     );
   }, []);
+  useEffect(() => {
+    if (!store || !shared) return;
+    const stop = shared.start(store, {
+      onStatus: (state) => {
+        if (state === "offline" || state === "disconnected") setStatus(OFFLINE);
+        else if (state === "synced") setStatus((current) => (current === OFFLINE ? resting.current : current));
+      },
+      onActivity: (agent, summary) => notify(`${agent} ${summary}`),
+      onShow: (ids, select) => showRef.current?.(ids, select),
+    });
+    addEventListener("pagehide", shared.flush);
+    return () => {
+      stop();
+      removeEventListener("pagehide", shared.flush);
+    };
+  }, [store, shared, notify]);
   useEffect(() => {
     const hidden = () => {
       if (document.visibilityState === "hidden") flushSave();
@@ -758,12 +785,13 @@ export function Whiteboard() {
       <Board
         store={store}
         itemTypes={itemTypes}
-        onCommit={save}
+        onCommit={shared ? undefined : save}
         label="Whiteboard"
       >
         <Controls host={host} />
         <CameraControls />
-        <Chrome status={status} notify={notify} setHost={setHost} />
+        <Chrome status={status} notify={notify} setHost={setHost} shared={shared} />
+        {shared && <SharedLink shared={shared} showRef={showRef} />}
       </Board>
     </div>
   );

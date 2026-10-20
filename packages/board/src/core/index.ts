@@ -5,5 +5,7 @@ export * from "./geometry.js";
 export * from "./containers.js";
 export * from "./image-view.js";
 export * from "./presentation.js";
+export * from "./merge.js";
+export * from "./sync.js";
 export { BoardValidationError, type BoardStoreOptions, type ItemDataSchema, type ItemDataSchemas } from "./schema.js";
 export { normalizeCamera, zoomCamera, fitCamera, recenterCamera, MIN_ZOOM, MAX_ZOOM } from "./camera.js";
