@@ -449,7 +449,9 @@ function Chrome({
     if (!selected) return;
     try {
       board.load(
-        await adoptImages(validateDocument(JSON.parse(await selected.text()))),
+        squareFolders(
+          await adoptImages(validateDocument(JSON.parse(await selected.text()))),
+        ),
       );
       notify("Board opened");
     } catch {
@@ -655,6 +657,18 @@ function Controls({ host }: { host: HTMLElement | null }) {
     />
   );
 }
+/** Folders are square; boards saved with older 240×170 folders are squared to their width, keeping each one's center. */
+function squareFolders(document: BoardDocument): BoardDocument {
+  if (!document.items.some((item) => item.kind === "folder" && item.height !== item.width)) return document;
+  return {
+    ...document,
+    items: document.items.map((item) =>
+      item.kind === "folder" && item.height !== item.width
+        ? { ...item, y: item.y - (item.width - item.height) / 2, height: item.width }
+        : item,
+    ),
+  };
+}
 const PRIMARY_ACTIONS = ["open", "folder", "stack", "move-out", "delete"] as const;
 function dragLabel({ intent, count, targetId }: BoardGesture, items: readonly BoardItem[]) {
   const what = count === 1 ? "1 item" : `${count} items`;
@@ -698,7 +712,7 @@ export function Whiteboard() {
           const docToLoad =
             !document || document.items.length === 0 || isOldStarter
               ? starter
-              : document;
+              : squareFolders(document);
           setStore((current) => current ?? createBoardStore(docToLoad));
         }
       },

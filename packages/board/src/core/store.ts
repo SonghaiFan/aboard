@@ -206,8 +206,8 @@ export function createBoardStore(initial: BoardDocument, options: number | Board
         const members = movingItems(items, ids);
         if (members.some(item => isFolder(item) || item.folderId)) throw new Error("Folders cannot be nested");
         const bounds = boundsOf(members.map(item => ({ ...item, ...poses.get(item.id)! })))!;
-        const position = options.position ?? { x: bounds.x + bounds.width / 2 - 120, y: bounds.y + bounds.height / 2 - 85 };
-        const folder: BoardItem = { id, type: "folder", kind: "folder", ...position, width: 240, height: 170, data: { title: options.title ?? "Untitled folder" } };
+        const position = options.position ?? { x: bounds.x + bounds.width / 2 - 120, y: bounds.y + bounds.height / 2 - 120 };
+        const folder: BoardItem = { id, type: "folder", kind: "folder", ...position, width: 240, height: 240, data: { title: options.title ?? "Untitled folder" } };
         for (const item of members) {
           const pose = poses.get(item.id)!;
           if (item.stackId && items.some(other => other.stackId === item.stackId && !ids.includes(other.id))) delete item.stackId;
