@@ -11,7 +11,7 @@ const source = { '@franklin-board/react/agent': './packages/board/src/agent/inde
 await mkdir('output/library-tests', { recursive: true });
 await build({ entryPoints: ['library-tests/core.test.ts', 'library-tests/agent.test.ts', 'library-tests/server.test.ts'], outdir: 'output/library-tests', outExtension: { '.js': '.mjs' }, bundle: true, platform: 'node', format: 'esm', alias: source });
 await mkdir('dist/server', { recursive: true });
-await build({ entryPoints: ['apps/server/index.ts'], outfile: 'dist/server/franklin.mjs', bundle: true, platform: 'node', format: 'esm', target: 'node20', alias: source });
+await build({ entryPoints: ['apps/server/index.ts'], outfile: 'dist/server/aboard.mjs', bundle: true, platform: 'node', format: 'esm', target: 'node20', alias: source });
 await mkdir('dist/playground', { recursive: true });
 await build({ entryPoints: ['apps/playground/main.tsx'], outfile: 'dist/playground/main.js', external: ['/assets/*'], bundle: true, format: 'esm', jsx: 'automatic', sourcemap: true, alias: { '@franklin-board/react/rich-text': './packages/board/dist/rich-text/index.js', '@franklin-board/react/styles.css': './packages/board/dist/styles.css', '@franklin-board/react/agent': './packages/board/dist/agent/index.js', '@franklin-board/react/core': './packages/board/dist/core/index.js', '@franklin-board/react': './packages/board/dist/index.js' } });
 console.log('Built library declarations, ESM, playground, board server and tests.');

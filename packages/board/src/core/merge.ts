@@ -27,10 +27,11 @@ export function mergeDocuments(base: BoardDocument, mine: BoardDocument, theirs:
   for (const item of second.items) if (!seen.has(item.id)) ids.push(item.id);
   const items = ids.map(id => sameBoardItem(before.get(id), ours.get(id)) ? other.get(id) : ours.get(id))
     .filter((item): item is BoardItem => !!item).map(item => ({ ...item }));
-  return { version: 1, items: repairMembership(items) };
+  return { version: 1, items: repairBoardMembership(items) };
 }
 
-function repairMembership(items: BoardItem[]): BoardItem[] {
+/** Make folder and stack membership valid in place: orphans leave vanished folders, split or lone stacks dissolve. */
+export function repairBoardMembership(items: BoardItem[]): BoardItem[] {
   const folders = new Set(items.filter(item => item.kind === "folder").map(item => item.id));
   for (const item of items) if (item.folderId !== undefined && (item.kind === "folder" || !folders.has(item.folderId))) delete item.folderId;
   const stacks = new Map<string, BoardItem[]>();

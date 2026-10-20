@@ -17,6 +17,8 @@ export interface BoardAgentOptions {
   media?: BoardAgentMedia;
   /** The host's memory of change, for glance and wait_for_changes. */
   changes?: BoardChanges;
+  /** Where an item lives outside the board (a file path), shown to agents as `file`. */
+  locate?: (id: string) => string | undefined;
   now?: () => Date;
 }
 export interface AgentCallContext { /** Who is calling, for undo labels and activity, e.g. "Claude Code". */ agent?: string }
@@ -114,6 +116,8 @@ export function createBoardAgent(options: BoardAgentOptions) {
     if (isFolder(item)) entry.items = look.document.items.filter(child => child.folderId === item.id).length;
     if (item.folderId) entry.in = look.refs.ref(item.folderId);
     if (item.stackId) entry.stack = look.refs.ref(item.stackId);
+    const file = options.locate?.(item.id);
+    if (file) entry.file = file;
     if (look.visible(item)) {
       const pose = look.poses.get(item.id)!;
       Object.assign(entry, { x: Math.round(pose.x), y: Math.round(pose.y), w: Math.round(item.width), h: Math.round(item.height) });
@@ -144,21 +148,22 @@ export function createBoardAgent(options: BoardAgentOptions) {
   const mentions = (look: Look, item: BoardItem, name: string) =>
     name.trim().length > 1 && JSON.stringify(look.kindOf(item)?.describe(item.data) ?? {}).toLowerCase().includes(name.trim().toLowerCase());
   const reader = (context: AgentCallContext) => context.agent?.trim() || "Agent";
-  /** What changed after `since`, for `name`; it then counts as seen. */
-  const catchUp = (changes: BoardChanges, name: string, since: number, waited?: string) => {
-    const look_ = look(), { rev } = changes.cursor(name), { changed, removed } = changes.since(since);
-    const fresh = since <= 0 ? look_.document.items : look_.document.items.filter(item => changed.includes(item.id));
+  const revision = (value: unknown) => value === undefined || value === null || value === "" ? undefined : typeof value === "string" ? value.trim() : fail("since must be a revision (the rev from glance).");
+  /** What changed after `since` (null: everything), for `name`; it then counts as seen. */
+  const catchUp = async (changes: BoardChanges, name: string, since: string | null, waited?: string) => {
+    const { rev } = await changes.cursor(name), { changed, removed } = since === null ? { changed: [], removed: [] } : await changes.since(since);
+    const look_ = look(), fresh = since === null ? look_.document.items : look_.document.items.filter(item => changed.includes(item.id));
     const ordered = readingOrder(look_, fresh), shown = ordered.slice(0, 200);
     const yours = name === "Agent" ? [] : readingOrder(look_, look_.document.items.filter(item => mentions(look_, item, name)));
-    changes.seen(name, rev);
+    await changes.seen(name, rev);
     return text(render({
       now: clock(options.now?.() ?? new Date()),
       rev, since, waited,
-      note: since <= 0 ? "Your first look: everything on the board is listed." : !fresh.length && !removed.length ? "Nothing has changed since you last looked." : undefined,
+      note: since === null ? "Your first look: everything on the board is listed." : !fresh.length && !removed.length ? "Nothing has changed since you last looked." : undefined,
       user: person(look_),
       removed: removed.length ? removed : undefined,
       mentioning_you: yours.length ? yours.map(item => look_.refs.ref(item.id)) : undefined,
-      unchanged: since > 0 ? `${look_.document.items.length - fresh.length} items are as you last saw them; read_board shows everything.` : undefined,
+      unchanged: since !== null ? `${look_.document.items.length - fresh.length} items are as you last saw them; read_board shows everything.` : undefined,
       more: ordered.length > shown.length ? `${ordered.length - shown.length} more changed items are not listed; read_board shows everything.` : undefined,
     }, "changed", shown.map(item => describe(look_, item, "outline"))));
   };
@@ -411,17 +416,17 @@ export function createBoardAgent(options: BoardAgentOptions) {
     },
     async glance(args, context) {
       const changes = options.changes ?? fail("This board keeps no history of changes; use read_board.");
-      const name = reader(context), since = number(args.since, "since") ?? changes.cursor(name).seen ?? 0;
-      return catchUp(changes, name, Math.max(0, Math.floor(since)));
+      const name = reader(context), since = revision(args.since) ?? (await changes.cursor(name)).seen;
+      return catchUp(changes, name, since);
     },
     async wait_for_changes(args, context) {
       const changes = options.changes ?? fail("This board keeps no history of changes, so it can't wait for them.");
-      const name = reader(context), cursor = changes.cursor(name);
-      const since = Math.max(0, Math.floor(number(args.since, "since") ?? cursor.seen ?? cursor.rev));
+      const name = reader(context), cursor = await changes.cursor(name);
+      const since = revision(args.since) ?? cursor.seen ?? cursor.rev;
       const seconds = Math.min(600, Math.max(0, number(args.seconds, "seconds") ?? 50)), only = args.mentioning === true;
       const test = (ids: string[]) => { if (!only) return true; const look_ = look(); return ids.some(id => { const item = look_.byId.get(id); return !!item && mentions(look_, item, name); }); };
       if (await changes.wait(since, seconds, test)) return catchUp(changes, name, since, "changed");
-      return text(render({ now: clock(options.now?.() ?? new Date()), rev: changes.cursor(name).rev, since,
+      return text(render({ now: clock(options.now?.() ?? new Date()), rev: (await changes.cursor(name)).rev, since,
         waited: `Nothing${only ? ` mentioning ${name}` : ""} changed in ${seconds} seconds.` }));
     },
     async show_items(args) {

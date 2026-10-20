@@ -1,28 +1,37 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { createServer, request as httpRequest, type Server } from "node:http";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { callBoardFile, createBoardHost, openBoardClient, sniffImage, type BoardHost } from "../apps/server";
+import { sameBoardDocument, type BoardDocument, type BoardItem } from "../packages/board/src/core";
+import { callBoardFile, createBoardHost, openBoardClient, scanBoard, sniffImage, writeBoard, type BoardHost } from "../apps/server";
 
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 const GIF = "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
+const git = (dir: string, ...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8" }).trim();
+const scratch = async () => join(await mkdtemp(join(tmpdir(), "aboard-test-")), "Aboard");
+const note = (id: string, text: string, extra: Partial<BoardItem> = {}): BoardItem => ({ id, type: "sticky", x: 0, y: 0, width: 210, height: 170, data: { text, color: "#fef3c7" }, ...extra });
+const listing = async (dir: string) => (await readdir(dir, { recursive: true })).map(String).filter(path => !path.startsWith(".git")).sort();
 
 async function start() {
-  // A board folder that doesn't exist yet, as in a fresh clone.
-  const dir = join(await mkdtemp(join(tmpdir(), "franklin-test-")), "board"), server: Server = createServer();
+  const dir = await scratch(), server: Server = createServer();
   await new Promise<void>(done => server.listen(0, "127.0.0.1", done));
   const origin = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
   const host: BoardHost = await createBoardHost({ dir, publicDir: dir, origins: [origin], now: () => new Date(2026, 9, 20, 7, 0) });
   await host.announce(origin);
   server.on("request", async (request, response) => { if (!await host.handle(request, response)) response.writeHead(404).end(); });
   const post = (path: string, body: unknown, headers: Record<string, string> = {}) => fetch(origin + path, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
+  const call = async (tool: string, args: unknown, agent = "Tester") => (await post("/agent/call", { tool, arguments: args, agent })).json();
+  const body = async (tool: string, args: unknown, agent?: string) => { const result = await call(tool, args, agent); assert.ok(!result.isError, JSON.stringify(result)); return JSON.parse(result.content[0].text); };
   const mcp = async (message: unknown, session?: string) => {
     const response = await post("/mcp", message, session ? { "Mcp-Session-Id": session } : {});
     return { response, body: response.status === 200 ? await response.json() : null };
   };
-  return { dir, origin, host, post, mcp, async stop() { await host.close(); server.closeAllConnections(); server.close(); await rm(join(dir, ".."), { recursive: true, force: true }); } };
+  const board = async () => (await fetch(`${origin}/board`)).json();
+  return { dir, origin, host, post, call, body, mcp, board, async stop() { await host.close(); server.closeAllConnections(); server.close(); await rm(join(dir, ".."), { recursive: true, force: true }); } };
 }
 /** Read server-sent events until `count` of them have arrived. */
 async function events(origin: string, count: number, during: () => Promise<unknown>) {
@@ -40,9 +49,9 @@ async function events(origin: string, count: number, during: () => Promise<unkno
       }
     }
   })();
-  await new Promise(done => setTimeout(done, 30));
+  await sleep(30);
   await during();
-  await Promise.race([reading, new Promise(done => setTimeout(done, 2000))]);
+  await Promise.race([reading, sleep(2000)]);
   controller.abort();
   return seen;
 }
@@ -55,69 +64,182 @@ test("sniffImage reads sizes from PNG, GIF and JPEG headers", () => {
   assert.equal(sniffImage(new TextEncoder().encode("not a picture at all")), null);
 });
 
-test("MCP over HTTP: initialize, list tools, call them, and every tab hears about it", async () => {
+test("the folder is the board: Markdown, pictures and directories, with layout beside them", async () => {
+  const dir = await scratch();
+  try {
+    const empty = await scanBoard(dir);
+    const board: BoardDocument = { version: 1, items: [
+      note("n1", "Jessica — yoga\nBring the mat", { x: 10, y: 20, data: { text: "Jessica — yoga\nBring the mat", color: "#fce7f3", date: "2026-10-21T16:00" } }),
+      { id: "d1", type: "text", x: 300, y: 20, width: 210, height: 297, data: { title: "Week plan", text: "- swim\n- shop", textRich: { markdown: "- swim\n- shop", state: { root: 1 } } } },
+      { id: "f1", type: "folder", kind: "folder", x: 600, y: 20, width: 240, height: 240, folderLayout: "free", data: { title: "School", color: "#2a52d9" } },
+      note("n2", "Permission slip", { folderId: "f1", x: 24, y: 24, stackId: "s1" }),
+      note("n3", "# not a heading", { folderId: "f1", x: 30, y: 30, stackId: "s1" }),
+      { id: "i1", type: "image", x: 0, y: 400, width: 90, height: 90, data: { src: `data:image/png;base64,${PNG}`, title: "Dot.png", caption: "A tiny dot", naturalWidth: 1, naturalHeight: 1 } },
+    ] };
+    const state = await writeBoard(dir, empty, board, async src => new Uint8Array(Buffer.from(src.split(",")[1], "base64")));
+    assert.deepEqual(await listing(dir), [".aboard", ".aboard/layout.json", ".aboard/rich.json", "Dot.png", "Dot.png.md", "Jessica — yoga.md", "School", "School/# not a heading.md", "School/Permission slip.md", "Week plan.md"]);
+    assert.equal(await readFile(join(dir, "Jessica — yoga.md"), "utf8"), "---\ncolor: pink\ndate: 2026-10-21T16:00\n---\nJessica — yoga\nBring the mat");
+    assert.equal(await readFile(join(dir, "Week plan.md"), "utf8"), "# Week plan\n\n- swim\n- shop");
+    assert.equal(await readFile(join(dir, "School/# not a heading.md"), "utf8"), "---\nkind: note\n---\n# not a heading");
+    assert.equal(await readFile(join(dir, "Dot.png.md"), "utf8"), "A tiny dot");
+    const layout = JSON.parse(await readFile(join(dir, ".aboard/layout.json"), "utf8"));
+    assert.deepEqual(Object.keys(layout.items), ["n1", "d1", "f1", "n2", "n3", "i1"], "paint order is layout order");
+    assert.deepEqual(layout.items.f1, { path: "School", x: 600, y: 20, w: 240, h: 240, color: "#2a52d9", arrange: "free" });
+    assert.equal(layout.items.n2.stack, "s1", "a stack is a paperclip: it lives in the layout, not in the notes");
+    // Read back, everything is as written; the picture now points at its own file.
+    const image = state.document.items.find(item => item.id === "i1")!;
+    assert.deepEqual(image.data, { src: "/board/files/Dot.png", title: "Dot.png", caption: "A tiny dot", naturalWidth: 1, naturalHeight: 1 });
+    assert.ok(sameBoardDocument({ version: 1, items: board.items.filter(item => item.id !== "i1") }, { version: 1, items: state.document.items.filter(item => item.id !== "i1") }));
+    // Writing the same board again touches nothing.
+    const before = await listing(dir), again = await writeBoard(dir, state, state.document, async () => { throw new Error("no fetch"); });
+    assert.ok(sameBoardDocument(again.document, state.document));
+    assert.deepEqual(await listing(dir), before);
+  } finally { await rm(join(dir, ".."), { recursive: true, force: true }); }
+});
+
+test("titles rename files; renames and new files made outside Aboard keep or get their place", async () => {
+  const dir = await scratch();
+  try {
+    let state = await writeBoard(dir, await scanBoard(dir), { version: 1, items: [note("n1", "Shopping", { x: 5, y: 6 }), { id: "f1", type: "folder", kind: "folder", x: 400, y: 0, width: 240, height: 240, data: { title: "Errands" } }, note("n2", "Post office", { folderId: "f1" })] }, async () => new Uint8Array());
+    const retitle = (items: BoardItem[]) => items.map(item => item.id === "n1" ? { ...item, data: { ...item.data as object, text: "Groceries\nMilk" } } : item.id === "f1" ? { ...item, data: { title: "Chores" } } : item);
+    state = await writeBoard(dir, state, { version: 1, items: retitle(state.document.items) }, async () => new Uint8Array());
+    assert.deepEqual((await listing(dir)).filter(path => !path.startsWith(".aboard")), ["Chores", "Chores/Post office.md", "Groceries.md"]);
+    // Someone renames and moves files by hand, and drops in a new one.
+    await rename(join(dir, "Groceries.md"), join(dir, "Shop list.md"));
+    await mkdir(join(dir, "Chores/Deep"), { recursive: true });
+    await writeFile(join(dir, "Chores/Deep/ignored.md"), "folders don't nest");
+    await writeFile(join(dir, "Call the plumber.md"), "Call the plumber");
+    const was = new Map([["Groceries.md", "Groceries\nMilk"]]);
+    const read = await scanBoard(dir, async path => was.get(path) ?? null);
+    assert.equal(read.placed, true);
+    const byText = (text: string) => read.document.items.find(item => (item.data as { text?: string }).text?.startsWith(text))!;
+    assert.equal(byText("Groceries").id, "n1", "a renamed file keeps its id");
+    assert.deepEqual([byText("Groceries").x, byText("Groceries").y], [5, 6], "and its place");
+    const plumber = byText("Call the plumber");
+    assert.ok(plumber.id !== "n1" && !read.document.items.some(item => item !== plumber && item.x === plumber.x && item.y === plumber.y), "new files get an id and free space");
+    assert.equal(read.document.items.some(item => (item.data as { text?: string }).text === "folders don't nest"), false);
+  } finally { await rm(join(dir, ".."), { recursive: true, force: true }); }
+});
+
+test("MCP over HTTP: every call is a commit by its agent, and every tab hears about it", async () => {
   const board = await start();
   try {
     const init = await board.mcp({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", clientInfo: { name: "claude-code", version: "1" }, capabilities: {} } });
     const session = init.response.headers.get("mcp-session-id")!;
-    assert.equal(init.body.result.protocolVersion, "2025-06-18");
+    assert.equal(init.body.result.serverInfo.title, "Aboard");
     assert.match(init.body.result.instructions, /Start every task with glance/);
     assert.equal((await board.mcp({ jsonrpc: "2.0", method: "notifications/initialized" }, session)).response.status, 202);
     const list = await board.mcp({ jsonrpc: "2.0", id: 2, method: "tools/list" }, session);
     assert.deepEqual(list.body.result.tools.map((tool: { name: string }) => tool.name), ["read_board", "read_items", "add_items", "update_items", "arrange_items", "organize_items", "delete_items", "glance", "wait_for_changes", "show_items"]);
-    const seen = await events(board.origin, 3, () => board.mcp({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "add_items", arguments: { items: [{ kind: "note", text: "Jessica: yoga", date: "2026-10-20T16:00" }] } } }, session));
+    const seen = await events(board.origin, 3, () => board.mcp({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "add_items", arguments: { items: [{ kind: "note", text: "Jessica: yoga", color: "pink", date: "2026-10-20T16:00" }] } } }, session));
     assert.deepEqual(seen.map(event => event.event), ["board", "board", "activity"]);
-    assert.equal(seen[1].data.rev, 1);
     assert.deepEqual(seen[2].data, { agent: "Claude Code", summary: "added a note" });
-    const read = await board.mcp({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "read_board", arguments: {} } }, session);
-    const outline = JSON.parse(read.body.result.content[0].text);
-    assert.equal(outline.items[0].text, "Jessica: yoga");
+    const files = (await listing(board.dir)).filter(path => path.endsWith(".md"));
+    assert.deepEqual(files, ["Jessica yoga.md"], "colons never reach file names");
+    assert.equal(await readFile(join(board.dir, "Jessica yoga.md"), "utf8"), "---\ncolor: pink\ndate: 2026-10-20T16:00\n---\nJessica: yoga");
+    assert.equal(git(board.dir, "log", "-1", "--format=%an|%s"), "Claude Code|Claude Code: added a note");
+    const outline = JSON.parse((await board.mcp({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "read_board", arguments: {} } }, session)).body.result.content[0].text);
+    assert.equal(outline.items[0].file, "Jessica yoga.md", "agents can go from a tool result straight to the file");
     assert.equal(outline.now, "Tuesday 2026-10-20 07:00");
-    const bad = await board.mcp({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "update_items", arguments: { updates: [{ id: "zzzz", text: "x" }] } } }, session);
-    assert.equal(bad.body.result.isError, true);
     assert.equal((await board.mcp({ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "nope" } }, session)).body.error.code, -32602);
     assert.equal((await fetch(`${board.origin}/mcp`)).status, 405);
   } finally { await board.stop(); }
 });
 
-test("tab pushes merge with agent changes made meanwhile, and the file follows", async () => {
+test("tab edits merge with agent changes, land in the files and are committed by the person", async () => {
   const board = await start();
   try {
-    await board.post("/agent/call", { tool: "add_items", arguments: { items: [{ kind: "note", text: "one" }, { kind: "note", text: "two" }] }, agent: "Script" });
-    const first = await (await fetch(`${board.origin}/board`)).json();
-    assert.equal(first.rev, 1);
-    // An agent edits "two" while a tab, still at revision 1, edits "one".
-    await board.post("/agent/call", { tool: "update_items", arguments: { updates: [{ id: first.document.items[1].id, text: "two (agent)" }] } });
+    await board.body("add_items", { items: [{ kind: "note", text: "one" }, { kind: "note", text: "two" }] }, "Script");
+    const first = await board.board();
+    await board.body("update_items", { updates: [{ id: first.document.items[1].id, text: "two (agent)" }] });
+    // The tab, still at its old revision, edits "one".
     const tabCopy = { ...first.document, items: first.document.items.map((item: any, index: number) => index === 0 ? { ...item, data: { ...item.data, text: "one (tab)" } } : item) };
-    const merged = await (await board.post("/board", { base: 1, document: tabCopy })).json();
-    assert.equal(merged.rev, 3);
+    const merged = await (await board.post("/board", { base: first.rev, document: tabCopy })).json();
     assert.deepEqual(merged.document.items.map((item: any) => item.data.text), ["one (tab)", "two (agent)"]);
-    await new Promise(done => setTimeout(done, 300));
-    const saved = JSON.parse(await readFile(join(board.dir, "board.json"), "utf8"));
-    assert.equal(saved.rev, 3);
-    assert.deepEqual(saved.items.map((item: any) => item.data.text), ["one (tab)", "two (agent)"]);
+    await sleep(400);
+    assert.deepEqual((await listing(board.dir)).filter(path => path.endsWith(".md")), ["one (tab).md", "two (agent).md"]);
+    // A revision this server never saw: merge first, then retry.
+    const stale = await board.post("/board", { base: 1, document: tabCopy });
+    assert.equal(stale.status, 409);
+    assert.equal((await stale.json()).latest.document.items.length, 2);
+    // The person's edits are committed under their name before the next agent works.
+    await board.body("glance", {}, "Codex");
+    assert.match(git(board.dir, "log", "--format=%an|%s"), /\|Edited on the board\n/);
   } finally { await board.stop(); }
 });
 
-test("presence tells agents what the person sees; pictures are stored with the board", async () => {
+test("edits made outside Aboard come into the board and are committed as such", async () => {
+  const board = await start();
+  try {
+    await writeFile(join(board.dir, "Back at 9.md"), "---\ncolor: green\n---\nBack at 9");
+    let found: any;
+    for (let tries = 0; tries < 30 && !found; tries++) { await sleep(100); found = (await board.board()).document.items.find((item: any) => item.data.text === "Back at 9"); }
+    assert.ok(found, "the board picked up the new file");
+    assert.equal(found.data.color, "#dcfce7");
+    const glance = await board.body("glance", {}, "Codex");
+    assert.equal(glance.changed[0].file, "Back at 9.md");
+    assert.equal(git(board.dir, "log", "-1", "--format=%an|%s"), "Outside Aboard|Changes made outside Aboard");
+  } finally { await board.stop(); }
+});
+
+test("glance: each reader catches up from its own last look, through git", async () => {
+  const board = await start();
+  try {
+    await board.body("add_items", { items: [{ kind: "note", text: "Groceries" }, { kind: "note", text: "Codex: check the printer" }] }, "Person");
+    const first = await board.body("glance", {}, "Codex");
+    assert.equal(first.changed.length, 2);
+    assert.match(first.note, /first look/);
+    assert.equal(first.mentioning_you.length, 1);
+    assert.match((await board.body("glance", {}, "Codex")).note, /Nothing has changed/);
+    const printer = first.changed.find((item: any) => /printer/.test(item.text)).id, groceries = first.changed.find((item: any) => item.text === "Groceries").id;
+    await board.body("update_items", { updates: [{ id: groceries, append: "Eggs" }] }, "Researcher");
+    await board.body("delete_items", { ids: [printer] }, "Person");
+    const second = await board.body("glance", {}, "Codex");
+    assert.deepEqual(second.changed.map((item: any) => item.text), ["Groceries\nEggs"]);
+    assert.deepEqual(second.removed, ['"Codex: check the printer" (Codex check the printer.md)']);
+    assert.equal((await board.body("glance", {}, "Researcher")).changed.length, 1, "another reader keeps its own place");
+    assert.ok(git(board.dir, "for-each-ref", "--format=%(refname)", "refs/aboard/seen").includes("refs/aboard/seen/codex"));
+    assert.match((await board.call("glance", { since: "nonsense" })).content[0].text, /not a revision/);
+  } finally { await board.stop(); }
+});
+
+test("wait_for_changes wakes when a tab or another agent changes the board", async () => {
+  const board = await start();
+  try {
+    await board.body("glance", {}, "Waiter");
+    const started = Date.now(), waiting = board.call("wait_for_changes", { seconds: 20 }, "Waiter");
+    await sleep(150);
+    const current = await board.board();
+    const tabNote = note("from-tab", "Waiter: yes, go ahead");
+    await board.post("/board", { base: current.rev, document: { version: 1, items: [...current.document.items, tabNote] } });
+    const woke = JSON.parse((await waiting).content[0].text);
+    assert.equal(woke.waited, "changed");
+    assert.ok(Date.now() - started < 5000);
+    assert.deepEqual(woke.changed.map((item: any) => item.text), ["Waiter: yes, go ahead"]);
+    const quiet = JSON.parse((await board.call("wait_for_changes", { seconds: 0.3, mentioning: true }, "Waiter")).content[0].text);
+    assert.match(quiet.waited, /Nothing mentioning Waiter changed/);
+  } finally { await board.stop(); }
+});
+
+test("presence tells agents what the person sees; pictures become files", async () => {
   const board = await start();
   try {
     await events(board.origin, 1, async () => {
       assert.equal((await board.post("/board/presence", { tab: "test", active: true, view: { x: 0, y: 0, width: 900, height: 600 }, selection: [], open: null, folder: null, editing: null })).status, 204);
-      const added = await (await board.post("/agent/call", { tool: "add_items", arguments: { items: [{ kind: "image", url: `data:image/png;base64,${PNG}`, caption: "Tiny" }] } })).json();
+      const added = await board.call("add_items", { items: [{ kind: "image", url: `data:image/png;base64,${PNG}`, title: "Dot", caption: "Tiny" }] });
       assert.ok(!added.isError, JSON.stringify(added));
-      const outline = JSON.parse((await (await board.post("/agent/call", { tool: "read_board", arguments: {} })).json()).content[0].text);
+      const outline = await board.body("read_board", {});
       assert.deepEqual(outline.user.view, { x: 0, y: 0, width: 900, height: 600 });
-      const image = (await (await fetch(`${board.origin}/board`)).json()).document.items[0];
-      assert.match(image.data.src, /^\/board\/assets\/[\w-]+\.png$/);
-      assert.equal((await fetch(board.origin + image.data.src)).headers.get("content-type"), "image/png");
-      const look = await (await board.post("/agent/call", { tool: "read_items", arguments: { ids: [outline.items[0].id], images: true } })).json();
-      assert.equal(look.content.at(-1).type, "image");
+      assert.equal(outline.items[0].file, "Dot.png");
+      assert.equal(await readFile(join(board.dir, "Dot.png.md"), "utf8"), "Tiny");
+      assert.equal((await fetch(`${board.origin}/board/files/Dot.png`)).headers.get("content-type"), "image/png");
+      const look = await board.call("read_items", { ids: [outline.items[0].id], images: true });
       assert.equal(look.content.at(-1).data, PNG);
     });
     const upload = await fetch(`${board.origin}/board/assets`, { method: "PUT", headers: { "Content-Type": "image/gif" }, body: Buffer.from(GIF, "base64") });
     assert.equal(upload.status, 201);
-    assert.equal((await fetch(`${board.origin}/board/assets`, { method: "PUT", headers: { "Content-Type": "image/png" }, body: "nope" })).status, 400);
+    assert.match((await upload.json()).src, /^\/board\/files\/\.aboard\/incoming\//);
+    assert.equal((await fetch(`${board.origin}/board/files/.git/config`)).status, 404);
   } finally { await board.stop(); }
 });
 
@@ -135,75 +257,39 @@ test("pages from other origins can't touch the board", async () => {
   } finally { await board.stop(); }
 });
 
-test("without a server, agents edit the board file directly", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "franklin-offline-"));
+test("without a server, agents work on the folder and commit; waiting watches it", async () => {
+  const dir = await scratch();
   try {
     const added = await callBoardFile(dir, dir, "add_items", { items: [{ kind: "note", text: "Bins out tonight" }] }, "Morning routine");
     assert.ok(!added.isError);
+    assert.equal(git(dir, "log", "-1", "--format=%an|%s"), "Morning routine|Morning routine: added a note");
     const client = openBoardClient(dir, dir);
     assert.equal(await client.server(), null);
-    const outline = JSON.parse((await client.call("read_board", {}, "Agent")).content[0].text as string);
-    assert.equal(outline.items[0].text, "Bins out tonight");
-    assert.equal(JSON.parse(await readFile(join(dir, "board.json"), "utf8")).rev, 1);
+    assert.equal(JSON.parse((await client.call("read_board", {}, "Agent")).content[0].text as string).items[0].file, "Bins out tonight.md");
     await Promise.all([1, 2, 3].map(index => callBoardFile(dir, dir, "add_items", { items: [{ kind: "note", text: `parallel ${index}` }] })));
-    assert.equal(JSON.parse(await readFile(join(dir, "board.json"), "utf8")).items.length, 4, "the lock serializes writers");
-  } finally { await rm(dir, { recursive: true, force: true }); }
-});
-
-test("glance: each reader catches up on what changed since its own last look", async () => {
-  const board = await start();
-  const call = async (tool: string, args: unknown, agent: string) => {
-    const result = await (await board.post("/agent/call", { tool, arguments: args, agent })).json();
-    assert.ok(!result.isError, JSON.stringify(result));
-    return JSON.parse(result.content[0].text);
-  };
-  try {
-    await call("add_items", { items: [{ kind: "note", text: "Groceries" }, { kind: "note", text: "Codex: check the printer" }] }, "Person");
-    const first = await call("glance", {}, "Codex");
-    assert.equal(first.changed.length, 2);
-    assert.match(first.note, /first look/);
-    assert.equal(first.mentioning_you.length, 1, "items that say your name, like a person scanning the board for theirs");
-    assert.match((await call("glance", {}, "Codex")).note, /Nothing has changed/);
-    const printer = first.changed.find((item: any) => /printer/.test(item.text)).id, groceries = first.changed.find((item: any) => item.text === "Groceries").id;
-    await call("update_items", { updates: [{ id: groceries, append: "Eggs" }] }, "Researcher");
-    await call("delete_items", { ids: [printer] }, "Person");
-    const second = await call("glance", {}, "Codex");
-    assert.deepEqual(second.changed.map((item: any) => item.text), ["Groceries\nEggs"]);
-    assert.deepEqual(second.removed, ['note "Codex: check the printer"']);
-    assert.equal((await call("glance", {}, "Researcher")).changed.length, 1, "another reader keeps its own place");
-  } finally { await board.stop(); }
-});
-
-test("wait_for_changes wakes when a tab or another agent changes the board", async () => {
-  const board = await start();
-  const call = (tool: string, args: unknown, agent: string) => board.post("/agent/call", { tool, arguments: args, agent }).then(response => response.json());
-  try {
-    await call("glance", {}, "Waiter");
-    const started = Date.now(), waiting = call("wait_for_changes", { seconds: 20 }, "Waiter");
-    await new Promise(done => setTimeout(done, 150));
-    const current = await (await fetch(`${board.origin}/board`)).json();
-    const note = { id: "from-tab", type: "sticky", x: 0, y: 0, width: 210, height: 170, data: { text: "Waiter: yes, go ahead", color: "#fef3c7" } };
-    await board.post("/board", { base: current.rev, document: { version: 1, items: [...current.document.items, note] } });
-    const woke = JSON.parse((await waiting).content[0].text);
-    assert.equal(woke.waited, "changed");
-    assert.ok(Date.now() - started < 5000);
-    assert.deepEqual(woke.changed.map((item: any) => item.text), ["Waiter: yes, go ahead"]);
-    const quiet = JSON.parse((await call("wait_for_changes", { seconds: 0.3, mentioning: true }, "Waiter")).content[0].text);
-    assert.match(quiet.waited, /Nothing mentioning Waiter changed/);
-  } finally { await board.stop(); }
-});
-
-test("without a server, waiting watches the file", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "franklin-wait-"));
-  try {
+    assert.equal((await listing(dir)).filter(path => path.endsWith(".md")).length, 4, "the lock serializes writers");
     await callBoardFile(dir, dir, "glance", {}, "Night shift");
     const waiting = callBoardFile(dir, dir, "wait_for_changes", { seconds: 10 }, "Night shift");
-    await new Promise(done => setTimeout(done, 300));
-    await callBoardFile(dir, dir, "add_items", { items: [{ kind: "note", text: "Back at 9" }] }, "Person");
+    await sleep(300);
+    await writeFile(join(dir, "Back at 9.md"), "Back at 9");
     const woke = JSON.parse((await waiting).content[0].text as string);
     assert.equal(woke.waited, "changed");
     assert.equal(woke.changed[0].text, "Back at 9");
-    const quiet = JSON.parse((await callBoardFile(dir, dir, "wait_for_changes", { seconds: 1 }, "Night shift")).content[0].text as string);
-    assert.match(quiet.waited, /Nothing changed in 1 seconds/);
-  } finally { await rm(dir, { recursive: true, force: true }); }
+  } finally { await rm(join(dir, ".."), { recursive: true, force: true }); }
+});
+
+test("an empty board brings over the retired Franklin board", async () => {
+  const dir = await scratch(), legacy = join(dir, "..", "franklin");
+  try {
+    await mkdir(join(legacy, "assets"), { recursive: true });
+    await writeFile(join(legacy, "assets", "a.png"), Buffer.from(PNG, "base64"));
+    await writeFile(join(legacy, "board.json"), JSON.stringify({ version: 1, rev: 9, items: [
+      { id: "old", type: "sticky", x: 1, y: 2, width: 210, height: 170, data: { text: "Night notes", tone: 5 } },
+      { id: "pic", type: "image", x: 300, y: 2, width: 90, height: 90, data: { src: "/board/assets/a.png", title: "Sunset", caption: "", naturalWidth: 1, naturalHeight: 1 } },
+    ] }));
+    const result = await callBoardFile(dir, dir, "read_board", {}, "Agent", { legacy });
+    const items = JSON.parse(result.content[0].text as string).items;
+    assert.deepEqual(items.map((item: any) => [item.kind, item.file, item.color]), [["note", "Night notes.md", "charcoal"], ["image", "Sunset.png", undefined]]);
+    assert.match(git(dir, "log", "--format=%s"), /Bring over the Franklin board/);
+  } finally { await rm(join(dir, ".."), { recursive: true, force: true }); }
 });

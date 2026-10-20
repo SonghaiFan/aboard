@@ -5,8 +5,16 @@ import type { BoardDocument } from "./types.js";
 /** One shared board somewhere else (a local server, a file): every revision is a whole document. */
 export interface BoardRevision { rev: number; document: BoardDocument }
 export interface BoardSyncTransport {
-  /** Send this tab's document, edited from revision `base`. Resolves with what the host holds after merging it. */
+  /**
+   * Send this tab's document, edited from revision `base`. Resolves with what the host holds after merging it.
+   * A host that no longer knows `base` rejects with a `BoardConflict`; the tab merges its latest and retries.
+   */
   push(base: number, document: BoardDocument): Promise<BoardRevision>;
+}
+/** The host couldn't merge a push (it doesn't know the base revision); `latest` is what it holds now. */
+export class BoardConflict extends Error {
+  readonly name = "BoardConflict";
+  constructor(readonly latest: BoardRevision) { super("The board changed in ways this tab hasn't seen"); }
 }
 export type BoardSyncStatus = "synced" | "pending" | "offline";
 export interface BoardSyncOptions { delay?: number; onStatus?: (status: BoardSyncStatus) => void }
@@ -18,14 +26,15 @@ export interface BoardSyncOptions { delay?: number; onStatus?: (status: BoardSyn
  */
 export function createBoardSync(store: BoardStore, transport: BoardSyncTransport, initial: BoardRevision, options: BoardSyncOptions = {}) {
   const delay = options.delay ?? 250;
-  let agreed = initial.document, rev = initial.rev, waiting: BoardRevision | null = null;
+  let agreed = initial.document, rev = initial.rev, waiting: BoardRevision | null = null, conflict: BoardRevision | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined, inflight = false, again = false, backoff = 0, disposed = false, status: BoardSyncStatus = "synced";
   const report = (next: BoardSyncStatus) => { if (next !== status) { status = next; options.onStatus?.(next); } };
   const local = () => store.getSnapshot().document;
   const adopt = (next: BoardDocument) => { if (!sameBoardDocument(next, local())) store.receive(next); };
   const schedule = (wait = delay) => { if (disposed) return; clearTimeout(timer); timer = setTimeout(() => void flush(), wait); };
-  const merge = (update: BoardRevision) => {
-    if (update.rev <= rev) return;
+  /** `force`: the host said this is what it holds, whatever its number (a restarted host counts afresh). */
+  const merge = (update: BoardRevision, force = false) => {
+    if (update.rev <= rev && !force) return;
     const next = mergeDocuments(agreed, local(), update.document);
     agreed = update.document; rev = update.rev;
     adopt(next);
@@ -47,11 +56,14 @@ export function createBoardSync(store: BoardStore, transport: BoardSyncTransport
       }
       if (!sameBoardDocument(local(), agreed)) again = true;
       else report("synced");
-    } catch {
-      report("offline"); backoff = Math.min(30_000, backoff ? backoff * 2 : 1000); schedule(backoff); return;
+    } catch (error) {
+      // Merge what the host has now (in finally), then push again.
+      if (error instanceof BoardConflict) { conflict = error.latest; again = true; }
+      else { report("offline"); backoff = Math.min(30_000, backoff ? backoff * 2 : 1000); schedule(backoff); return; }
     } finally {
       inflight = false;
       const update = waiting; waiting = null;
+      if (conflict) { merge(conflict, true); conflict = null; }
       if (update) merge(update);
     }
     if (again) { again = false; schedule(); }

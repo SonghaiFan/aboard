@@ -2,7 +2,7 @@ import type { AgentResult, AgentTool } from "@franklin-board/react/agent";
 
 /**
  * The Model Context Protocol, tools only, as plain JSON-RPC: one dispatcher behind both transports
- * (Streamable HTTP at /mcp, and stdio through scripts/franklin-mcp.mjs).
+ * (Streamable HTTP at /mcp, and stdio through scripts/aboard-mcp.mjs).
  */
 export const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 type Message = { jsonrpc?: unknown; id?: string | number | null; method?: unknown; params?: Record<string, unknown> };

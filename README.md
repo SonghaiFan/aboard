@@ -1,36 +1,32 @@
-# Franklin Board
+# Aboard
 
-**Franklin** is a free, no-sign-in online whiteboard (`npm run dev`, then open the page): sticky notes, documents, folders and images on an infinite canvas, saved in your browser, with JSON backup and restore. The component library behind it is below; the original component showcase lives at `/#library`.
+**Aboard** is one board for you and every agent on your computer. The board is a folder of ordinary
+files under git, `~/Aboard`: notes and documents are Markdown, pictures are pictures, and folders are
+folders. You see it as a whiteboard in the browser, and agents read and write it however they like:
+through files, a CLI, MCP or HTTP. Every change appears live, and git keeps who did what.
 
-A reusable board component for React: draggable, resizable, snappable cards on an
-infinite canvas, with Folder/Stack containers, rich text, image preview, camera
-controls, spring motion and undo/redo.
+```sh
+npm install && npm run dev                      # http://127.0.0.1:4180, board in ~/Aboard
+node scripts/aboard.mjs glance --as "Codex"     # any agent, any shell: what changed since I last looked?
+```
+
+- **Any agent on this computer** gets the same ten tools, including `glance` (the board remembers each
+  agent's last look) and `wait_for_changes`. Plain files work too. See [docs/agent-api.md](docs/agent-api.md).
+- **The folder format** is described in [docs/aboard-format.md](docs/aboard-format.md). Positions, sizes,
+  stacks and ids live in `.aboard/layout.json`; everything else is in the files themselves.
+- **The skill** in [`.claude/skills/aboard`](.claude/skills/aboard/SKILL.md), together with
+  [AGENTS.md](AGENTS.md), teaches agents in a fork how the board is used: glance first, address people
+  by name, dates on plans, and a morning upkeep that a scheduled task can run.
+- Without the local server (on a static host), the app keeps a board in the browser instead, as before.
+
+The board UI is built on a reusable board component for React: draggable, resizable, snappable cards on
+an infinite canvas, with Folder/Stack containers, rich text, image preview, camera controls, spring
+motion and undo/redo. The component showcase lives at `/#library`.
 
 - Package: [`packages/board`](packages/board/README.md) (`@franklin-board/react`)
 - Playground: [`apps/playground`](apps/playground)
 - Standalone components (no board): [ExpandableCard, CardStack, ImageStack, CardFolder](docs/react-library-standalone.md)
 - Design notes: [`docs/`](docs/react-library-foundation.md)
-
-## A board you share with your agents
-
-Run Franklin locally and the board lives in a file on your computer, `.franklin/board.json`, not in one
-browser. You, every open tab, and every agent work on the same board: a family board ("Jessica has yoga
-at four", "who's on the school run?"), a project wall, a shared to-do list. Agent edits appear live, and
-you can undo them.
-
-```sh
-npm install && npm run dev              # http://127.0.0.1:4180
-node scripts/board.mjs read_board       # any agent, any shell
-```
-
-- **Any agent on this computer** gets the same ten tools, including `glance` ("what changed since I last
-  looked?" — the board remembers each agent's last look) and `wait_for_changes`. They reach them through
-  MCP (`.mcp.json` sets it up for Claude Code; `http://127.0.0.1:4180/mcp` for HTTP clients), plain HTTP
-  (`POST /agent/call`), or the CLI, which also works when the server is off.
-- **The skill** in [`.claude/skills/franklin-board`](.claude/skills/franklin-board/SKILL.md) teaches agents
-  in a fork how this board is used: read it first, color per person, dates on plans, and a morning upkeep
-  that a scheduled task can run.
-- Details: [docs/agent-api.md](docs/agent-api.md).
 
 ## Develop
 

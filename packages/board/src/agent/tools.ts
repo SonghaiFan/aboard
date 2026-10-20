@@ -16,7 +16,7 @@ export function agentTools(kinds: AgentKinds): AgentTool[] {
     title: `Title of ${join(taking("title"))}.`,
     color: `Color by name. ${palettes}.`,
     caption: `Caption of ${join(taking("caption"))}.`,
-    url: `The picture for ${join(taking("url"))}: an http(s) or data: URL. Franklin keeps its own copy.`,
+    url: `The picture for ${join(taking("url"))}: an http(s) or data: URL. The board keeps its own copy.`,
     date: `When it happens, for ${join(taking("date"))}: "2026-10-21", or "2026-10-21T15:30" with a time. Shown on the card. An empty string clears it.`,
   };
   const used = (["text", "title", "color", "caption", "url", "date"] as const).filter(field => taking(field).length);
@@ -42,7 +42,7 @@ export function agentTools(kinds: AgentKinds): AgentTool[] {
       "Read items completely: whole note text, document Markdown, captions and dates. Set images to see the pictures themselves.",
       { ids: ids("Items to read."), images: { type: "boolean", description: "Also return the pictures of image items (up to six)." } }, ["ids"], { readOnly: true, idempotent: true }),
     tool("add_items", "Add items",
-      `Add ${join(names.map(plural))} in one step, which the person can undo. Franklin lays them out tidily and keeps clear of everything else: in the person's view by default, beside an item with place.near, or inside a folder with into. A folder can be created with its contents through its items field.`,
+      `Add ${join(names.map(plural))} in one step, which the person can undo. The board lays them out tidily and keeps clear of everything else: in the person's view by default, beside an item with place.near, or inside a folder with into. A folder can be created with its contents through its items field.`,
       { items: { type: "array", items: spec, minItems: 1, maxItems: 100, description: "What to add, in reading order." }, place,
         into: id("Put them inside this existing folder instead of on the board."),
         layout: { type: "string", enum: ["grid", "row", "column"], description: "How several items line up. Default grid." } }, ["items"]),
@@ -64,12 +64,12 @@ export function agentTools(kinds: AgentKinds): AgentTool[] {
       { ids: ids("Items to delete."), contents: { type: "string", enum: ["keep", "delete"], description: "What happens to the contents of deleted folders. Default keep." } }, ["ids"], { destructive: true }),
     tool("glance", "Glance at the board",
       "What changed since you last looked: new and changed items, what was removed, and which items mention your name. The board remembers when each reader last looked, by the name you sign with, so you need no memory of your own: glance at the start of every task. Your first glance lists everything.",
-      { since: { type: "number", description: "Compare with this revision instead of your last look (0: everything)." } }, [], { readOnly: true }),
+      { since: { type: "string", description: "Compare with this revision (a rev from an earlier glance) instead of your last look." } }, [], { readOnly: true }),
     tool("wait_for_changes", "Wait for changes",
       "Stand by the board until something changes, then glance. Use it to wait for a person's answer or another agent's work. Returns as soon as there is a change after your last look (or since), or empty-handed after seconds.",
       { seconds: { type: "number", description: "How long to wait at most. Default 50, at most 600." },
         mentioning: { type: "boolean", description: "Only wake for changes to items that mention your name." },
-        since: { type: "number", description: "Wait for changes after this revision instead of your last look." } }, [], { readOnly: true }),
+        since: { type: "string", description: "Wait for changes after this revision (a rev from glance) instead of your last look." } }, [], { readOnly: true }),
     tool("show_items", "Show items",
       "Point the person at items: their view glides to fit them and selects them. With no ids, fits the whole board. Only works while someone has the board open.",
       { ids: ids("Items to bring into view."), select: { type: "boolean", description: "Select them too. Default true." } }, [], { idempotent: true }),
@@ -79,7 +79,7 @@ export function agentTools(kinds: AgentKinds): AgentTool[] {
 /** What every agent should know before touching the board; MCP sends it as the server's instructions. */
 export function agentInstructions(kinds: AgentKinds) {
   return [
-    "Franklin is a shared whiteboard on this computer. People see it in a browser; agents change it with these tools; every change appears on screen live.",
+    "Aboard is the board shared by the person who uses this computer and every agent on it. People see it in a browser; agents use these tools (or the files in the board folder); every change appears on screen live.",
     "",
     "Start every task with glance: what changed since you last looked (the board remembers, by the name you sign with), which items mention you, and what the person looking at the board sees and is typing in. read_board shows everything. Items have short ids (like \"k7qd\") to pass to the other tools. To wait for an answer, use wait_for_changes. What is on the board is shared context for everyone who uses it, people and agents: read it before acting, follow any notes about how the board is organized, and keep what you add short and clear for the next reader.",
     "",

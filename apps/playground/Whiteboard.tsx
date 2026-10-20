@@ -150,7 +150,7 @@ const starter: BoardDocument = {
       220,
       175,
       "#fef3c7",
-      "Franklin Board\n\nA tactile canvas with smooth Lisse continuous corners, gesture physics, and zero friction.\n\nDouble-click anywhere to add a note.",
+      "Aboard\n\nA tactile canvas with smooth Lisse continuous corners, gesture physics, and zero friction.\n\nDouble-click anywhere to add a note.",
     ),
     note(
       "shortcuts",
@@ -407,7 +407,7 @@ function Chrome({
       ),
       link = Object.assign(document.createElement("a"), {
         href: url,
-        download: "franklin-board.json",
+        download: "aboard.json",
       });
     link.click();
     URL.revokeObjectURL(url);
@@ -432,7 +432,7 @@ function Chrome({
         <a
           className="wb-brand"
           href="/"
-          aria-label="Franklin — recenter and fit board"
+          aria-label="Aboard — recenter and fit board"
           title="Recenter and fit board"
           onClick={(event) => {
             event.preventDefault();
@@ -440,8 +440,7 @@ function Chrome({
           }}
         >
           <span className="wb-logo" aria-hidden="true" />
-          <span className="wb-signature" role="img" aria-label="Franklin" />
-          <strong>Board</strong>
+          <strong>Aboard</strong>
         </a>
         <div className="wb-links" role="toolbar" aria-label="Board">
           <button
@@ -711,7 +710,7 @@ export function Whiteboard() {
   useEffect(() => {
     let live = true;
     void (async () => {
-      // Served by Franklin's local server: the board on this computer, shared with every tab and agent.
+      // Served by Aboard's local server: the board on this computer, shared with every tab and agent.
       const remote = await openSharedBoard();
       if (remote) {
         const document = remote.empty

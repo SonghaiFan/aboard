@@ -1,0 +1,68 @@
+import { execFile } from "node:child_process";
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { splitFrontmatter } from "./folder.js";
+
+/**
+ * The board's history is plain git: every change is a commit by whoever made it, and each reader's place
+ * is a ref (refs/aboard/seen/<name>). Commits never depend on the user's git setup: no signing, no hooks.
+ */
+const IGNORE = [".aboard/server.json", ".aboard/lock", ".aboard/incoming/", ".DS_Store"];
+function git(dir: string, args: string[], env: Record<string, string> = {}) {
+  return new Promise<string>((resolve, reject) => execFile("git", ["-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", "-c", "core.quotepath=off", ...args],
+    { cwd: dir, env: { ...process.env, ...env }, maxBuffer: 64 << 20 }, (error, stdout, stderr) => error ? reject(new Error((stderr || error.message).trim())) : resolve(stdout)));
+}
+const slug = (name: string) => name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "someone";
+const identity = (name: string) => ({ GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: `${slug(name)}@aboard.local`, GIT_COMMITTER_NAME: "Aboard", GIT_COMMITTER_EMAIL: "aboard@aboard.local" });
+
+/** A git repository at `dir`, with Aboard's runtime files ignored. Made, with a first commit, when missing. */
+export async function ensureRepo(dir: string) {
+  await mkdir(dir, { recursive: true });
+  const fresh = !await stat(join(dir, ".git")).catch(() => null);
+  if (fresh) await git(dir, ["init", "-q", "-b", "main"]);
+  const ignore = await readFile(join(dir, ".gitignore"), "utf8").catch(() => "");
+  const missing = IGNORE.filter(line => !ignore.split("\n").includes(line));
+  if (missing.length) await writeFile(join(dir, ".gitignore"), `${ignore}${ignore && !ignore.endsWith("\n") ? "\n" : ""}${missing.join("\n")}\n`);
+  if (fresh) await commit(dir, "Aboard", "Start the board", true);
+}
+/** The person's name for their own edits: git's user.name, or "You". */
+export async function personName(dir: string) { return (await git(dir, ["config", "user.name"]).catch(() => "")).trim() || "You"; }
+/** Commit everything that changed, by `author`. Returns the new commit, or null when nothing changed. */
+export async function commit(dir: string, author: string, message: string, allowEmpty = false) {
+  await git(dir, ["add", "-A"]);
+  if (!allowEmpty && !(await git(dir, ["status", "--porcelain"])).trim()) return null;
+  await git(dir, ["commit", "-q", ...(allowEmpty ? ["--allow-empty"] : []), "-m", message], identity(author));
+  return head(dir);
+}
+/** A file as it was at a commit, or null. */
+export async function fileAt(dir: string, rev: string, path: string) { return git(dir, ["show", `${rev}:${path}`]).catch(() => null); }
+export async function dirty(dir: string) { return !!(await git(dir, ["status", "--porcelain"])).trim(); }
+export async function head(dir: string) { return (await git(dir, ["rev-parse", "HEAD"])).trim(); }
+const ref = (reader: string) => `refs/aboard/seen/${slug(reader)}`;
+export async function seenBy(dir: string, reader: string) { return (await git(dir, ["rev-parse", "--verify", "-q", ref(reader)]).catch(() => "")).trim() || null; }
+export async function markSeen(dir: string, reader: string, at: string) { await git(dir, ["update-ref", ref(reader), at]); }
+/** Whether `rev` names a commit in this repository. */
+export async function known(dir: string, rev: string) { return !!(await git(dir, ["rev-parse", "--verify", "-q", `${rev}^{commit}`]).catch(() => "")).trim(); }
+
+/**
+ * What changed between two commits, as board paths: added or changed items (pictures count their caption
+ * file; renames count under the new name), and one line for each item that went (its old first line).
+ * Aboard's own .aboard/ is left out; moving things around is not news.
+ */
+export async function changesBetween(dir: string, from: string, to: string) {
+  const out = await git(dir, ["diff", "--name-status", "-z", "-M", from, to, "--", ".", ":(exclude).aboard", ":(exclude).gitignore"]);
+  const fields = out.split("\0").filter(Boolean), changed = new Set<string>(), removed: string[] = [];
+  const owner = (path: string) => path.replace(/\.(png|jpe?g|gif|webp)\.md$/i, match => match.slice(0, -3));
+  for (let index = 0; index < fields.length;) {
+    const status = fields[index++];
+    if (status.startsWith("R") || status.startsWith("C")) { index++; changed.add(owner(fields[index++])); continue; }
+    const path = fields[index++];
+    if (status === "D") {
+      if (/\.(png|jpe?g|gif|webp)\.md$/i.test(path)) continue;
+      const before = path.endsWith(".md") ? await git(dir, ["show", `${from}:${path}`]).catch(() => "") : "";
+      const line = before ? splitFrontmatter(before).body.split("\n", 1)[0].replace(/^# /, "").trim() : "";
+      removed.push(`${path.endsWith(".md") ? "" : "picture "}"${line || path}" (${path})`.trim());
+    } else changed.add(owner(path));
+  }
+  return { changed: [...changed], removed };
+}

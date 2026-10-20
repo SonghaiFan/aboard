@@ -1,7 +1,7 @@
 # Setting up a family board
 
-Do this when the board is empty or still shows the demo (notes about "Franklin Board" and "Shortcuts &
-Flow", landscape pictures), or when someone asks for a family board. **Ask before clearing a board that
+Do this when the board is empty or still shows the demo (notes titled "Aboard" or "Franklin Board" and
+"Shortcuts & Flow", landscape pictures), or when someone asks for a family board. **Ask before clearing a board that
 has anyone's real notes.** Clearing the demo is fine.
 
 ## 1. Learn the household

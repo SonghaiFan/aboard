@@ -1,6 +1,7 @@
-# The shared board on this computer (board file, pictures, lock) stays private
+# Boards are private: the retired Franklin board, and the scratch board used for testing
 .franklin/
 .franklin-scratch/
+.aboard-scratch/
 
 # Dependencies and generated bundles
 node_modules/

@@ -15,7 +15,7 @@
       "runtimeExecutable": "env",
       "runtimeArgs": [
         "PORT=4187",
-        "FRANKLIN_BOARD_DIR=.franklin-scratch",
+        "ABOARD_DIR=.aboard-scratch",
         "node",
         "scripts/serve-library.mjs"
       ],

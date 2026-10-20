@@ -1,4 +1,4 @@
-/* Franklin whiteboard — tactile, elegant squircle corners, curated pigments, and calm physics. */
+/* Aboard — tactile, elegant squircle corners, curated pigments, and calm physics. */
 .wb, .wb .fboard {
   --board-paper: transparent; --board-surface: #fafbfb; --board-ink: #1b1d1f; --board-muted: #868c91; --board-line: #d2d6d9; --board-accent: #1b1d1f; --board-guide: #1b1d1f;
   --board-radius: 10px; --board-card-radius: 12px;

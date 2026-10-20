@@ -1,8 +1,8 @@
-import { createBoardSync, sameBoardDocument, validateDocument, type BoardDocument, type BoardRevision, type BoardStore, type BoardSyncStatus, type Bounds } from "@franklin-board/react";
+import { BoardConflict, createBoardSync, sameBoardDocument, validateDocument, type BoardDocument, type BoardRevision, type BoardStore, type BoardSyncStatus, type Bounds } from "@franklin-board/react";
 
 /**
- * The shared board on this computer. When the page is served by Franklin's local server, the board lives
- * in its file (`.franklin/board.json`) instead of this browser: every tab and every agent sees the same
+ * The shared board on this computer. When the page is served by Aboard's local server, the board lives
+ * in its folder (`~/Aboard`, under git) instead of this browser: every tab and every agent sees the same
  * board, and changes from anywhere arrive live. Without that server this module stays out of the way.
  */
 export interface SharedPresence { view: Bounds | null; selection: readonly string[]; open: string | null; folder: string | null; editing: string | null }
@@ -17,11 +17,12 @@ const tab = crypto.randomUUID();
 const parse = (body: { rev: number; document: unknown }): BoardRevision => ({ rev: body.rev, document: validateDocument(body.document) });
 
 export async function openSharedBoard() {
-  let initial: BoardRevision;
+  let initial: BoardRevision, fresh = false;
   try {
     const response = await fetch("/board", { headers: { Accept: "application/json" } });
     if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) return null;
-    initial = parse(await response.json());
+    const body = await response.json();
+    initial = parse(body); fresh = body.fresh === true;
   } catch { return null; }
 
   async function uploadImage(file: Blob) {
@@ -44,7 +45,7 @@ export async function openSharedBoard() {
   return {
     initial,
     /** Whether the board on this computer is new: nothing saved there yet. */
-    empty: initial.rev === 0 && !initial.document.items.length,
+    empty: fresh,
     uploadImage,
     /** Move pictures that live only in this browser (blob: and data: URLs) to the shared board's files. */
     async adoptImages(document: BoardDocument): Promise<BoardDocument> {
@@ -60,6 +61,7 @@ export async function openSharedBoard() {
         async push(base, document) {
           const body = JSON.stringify({ base, document });
           const response = await fetch("/board", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: body.length < 60_000 });
+          if (response.status === 409) throw new BoardConflict(parse((await response.json()).latest));
           if (!response.ok) throw new Error(`Board server answered ${response.status}`);
           return parse(await response.json());
         },

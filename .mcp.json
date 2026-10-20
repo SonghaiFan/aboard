@@ -1,8 +1,10 @@
 {
   "mcpServers": {
-    "franklin": {
+    "aboard": {
       "command": "node",
-      "args": ["scripts/franklin-mcp.mjs"]
+      "args": [
+        "scripts/aboard-mcp.mjs"
+      ]
     }
   }
 }

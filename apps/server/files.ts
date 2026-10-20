@@ -1,38 +1,21 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, open, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, open, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { basename, join, resolve, sep } from "node:path";
-import { validateDocument, type BoardDocument, type BoardRevision } from "@franklin-board/react/core";
 import type { BoardAgentMedia } from "@franklin-board/react/agent";
-import { emptyLedger, parseLedger, type Ledger } from "./ledger.js";
 
 /**
- * The board on disk: `board.json` (a Franklin backup file plus its revision) and `assets/` for pictures,
- * in one folder (`.franklin/` in the project by default). Writers take `board.lock`, so the server and
- * agents working offline never interleave.
+ * Aboard's own corner of the board folder: `.aboard/` holds the layout, formatting sidecars, pictures
+ * waiting to be placed, the lock writers take, and the running server's address.
  */
-export const boardPaths = (dir: string) => ({ board: join(dir, "board.json"), assets: join(dir, "assets"), lock: join(dir, "board.lock"), server: join(dir, "server.json") });
-
-/** A revision of the board with its memory of change. The file stays a valid Franklin backup. */
-export type BoardFile = BoardRevision & { ledger: Ledger };
-export async function readBoardFile(dir: string): Promise<BoardFile> {
-  try {
-    const raw = JSON.parse(await readFile(boardPaths(dir).board, "utf8"));
-    return { rev: Number.isInteger(raw?.rev) && raw.rev >= 0 ? raw.rev : 0, document: validateDocument(raw), ledger: parseLedger(raw?.ledger) };
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return { rev: 0, document: { version: 1, items: [] }, ledger: emptyLedger() };
-    throw error;
-  }
-}
-export async function writeBoardFile(dir: string, { rev, document, ledger }: BoardFile) {
-  await mkdir(dir, { recursive: true });
-  const path = boardPaths(dir).board, temp = `${path}.${process.pid}.${randomUUID()}.tmp`;
-  await writeFile(temp, `${JSON.stringify({ version: 1, rev, items: document.items, ledger }, null, 2)}\n`);
-  await rename(temp, path);
-}
+export const boardPaths = (dir: string) => {
+  const own = join(dir, ".aboard");
+  return { own, layout: join(own, "layout.json"), rich: join(own, "rich.json"), incoming: join(own, "incoming"), lock: join(own, "lock"), server: join(own, "server.json") };
+};
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
+/** One writer at a time across processes: the server, and agents working while it is off. */
 export async function withBoardLock<T>(dir: string, run: () => Promise<T>): Promise<T> {
-  await mkdir(dir, { recursive: true });
-  const lock = boardPaths(dir).lock, started = Date.now();
+  const { own, lock } = boardPaths(dir), started = Date.now();
+  await mkdir(own, { recursive: true });
   for (;;) {
     try { const handle = await open(lock, "wx"); await handle.write(String(process.pid)); await handle.close(); break; }
     catch (error) {
@@ -68,53 +51,59 @@ export function sniffImage(bytes: Uint8Array): { mime: string; ext: string; widt
   }
   return null;
 }
+
+/** Board files are served at /board/files/<path>; items store that URL as their picture's src. */
+export const FILES = "/board/files/";
+export const srcOfPath = (path: string) => FILES + path.split("/").map(encodeURIComponent).join("/");
+export const pathOfSrc = (src: string) => src.startsWith(FILES) ? src.slice(FILES.length).split("/").map(decodeURIComponent).join("/") : null;
+/**
+ * The file behind a board-relative URL, never outside its home: board files (and pictures waiting in
+ * .aboard/incoming), the app's own /assets, and the retired Franklin assets folder. Null for anything else.
+ */
+export function localFile(dir: string, publicDir: string, src: string, legacy?: string) {
+  const inside = (root: string, relative: string) => { const path = resolve(root, relative); return path.startsWith(resolve(root) + sep) ? path : null; };
+  const path = pathOfSrc(src);
+  if (path !== null) {
+    if (path.split("/").some((part, index) => !part || part === ".." || part.startsWith(".") && !(index === 0 && part === ".aboard" && path.startsWith(".aboard/incoming/")))) return null;
+    return inside(dir, path);
+  }
+  if (src.startsWith("/assets/")) return inside(join(publicDir, "assets"), basename(decodeURIComponent(src.slice(8))));
+  if (legacy && src.startsWith("/board/assets/")) return inside(join(legacy, "assets"), basename(decodeURIComponent(src.slice(14))));
+  return null;
+}
 const MAX_IMAGE = 15 * 1024 * 1024, MAX_VIEW = 3_750_000;
-/** Keep a picture in the board's assets folder; returns the URL items store. */
-export async function storeAsset(dir: string, bytes: Uint8Array) {
-  if (bytes.length > MAX_IMAGE) throw new Error("pictures must be under 15 MB");
-  const kind = sniffImage(bytes);
-  if (!kind || !kind.width || !kind.height) throw new Error("that is not a PNG, JPEG, GIF or WebP picture");
-  const name = `${randomUUID()}.${kind.ext}`, assets = boardPaths(dir).assets;
-  await mkdir(assets, { recursive: true });
-  await writeFile(join(assets, name), bytes);
-  return { src: `/board/assets/${name}`, width: kind.width, height: kind.height };
-}
-/** Files behind board-relative URLs: shared pictures, and the app's own /assets. Null for anything else. */
-export function localFile(dir: string, publicDir: string, src: string) {
-  const [base, folder] = src.startsWith("/board/assets/") ? ["/board/assets/", boardPaths(dir).assets] : src.startsWith("/assets/") ? ["/assets/", join(publicDir, "assets")] : [];
-  if (!base || !folder) return null;
-  const path = resolve(folder, basename(decodeURIComponent(src.slice(base.length))));
-  return path.startsWith(resolve(folder) + sep) ? path : null;
-}
 async function download(url: string) {
   const response = await fetch(url, { signal: AbortSignal.timeout(15_000), headers: { Accept: "image/*" } });
   if (!response.ok) throw new Error(`${new URL(url).host} answered ${response.status}`);
   if (Number(response.headers.get("content-length") ?? 0) > MAX_IMAGE) throw new Error("pictures must be under 15 MB");
   return new Uint8Array(await response.arrayBuffer());
 }
-const dataUrl = (url: string) => {
-  const match = /^data:image\/(png|jpeg|gif|webp);base64,([\s\S]*)$/i.exec(url);
-  if (!match) throw new Error("data: URLs must be base64 PNG, JPEG, GIF or WebP");
-  return new Uint8Array(Buffer.from(match[2], "base64"));
-};
-/** Pictures for agents: fetched once and kept with the board, so they work offline and never hotlink. */
-export function nodeMedia(dir: string, publicDir: string): BoardAgentMedia {
-  const bytesOf = async (src: string) => {
-    const path = localFile(dir, publicDir, src);
+/** The bytes of any picture an item may point at: a board file, an app asset, a data: or http(s) URL. */
+export function imageBytes(dir: string, publicDir: string, legacy?: string) {
+  return async (src: string) => {
+    const path = localFile(dir, publicDir, src, legacy);
     if (path) return new Uint8Array(await readFile(path));
-    if (src.startsWith("data:")) return dataUrl(src);
+    const data = /^data:image\/(png|jpeg|gif|webp);base64,([\s\S]*)$/i.exec(src);
+    if (data) return new Uint8Array(Buffer.from(data[2], "base64"));
     if (/^https?:\/\//i.test(src)) return download(src);
     throw new Error("use an http(s) or data: URL");
   };
+}
+/** Hold a picture until an item places it (the next write moves it into the board under its title). */
+export async function storeIncoming(dir: string, bytes: Uint8Array) {
+  if (bytes.length > MAX_IMAGE) throw new Error("pictures must be under 15 MB");
+  const kind = sniffImage(bytes);
+  if (!kind || !kind.width || !kind.height) throw new Error("that is not a PNG, JPEG, GIF or WebP picture");
+  const { incoming } = boardPaths(dir), name = `${randomUUID()}.${kind.ext}`;
+  await mkdir(incoming, { recursive: true });
+  await writeFile(join(incoming, name), bytes);
+  return { src: srcOfPath(`.aboard/incoming/${name}`), width: kind.width, height: kind.height };
+}
+/** Pictures for agents: fetched once and kept in the board folder, so they work offline and never hotlink. */
+export function nodeMedia(dir: string, publicDir: string): BoardAgentMedia {
+  const bytesOf = imageBytes(dir, publicDir);
   return {
-    async importImage(url) {
-      if (localFile(dir, publicDir, url)) {
-        const kind = sniffImage(await bytesOf(url));
-        if (!kind) throw new Error("that file is not a picture");
-        return { src: url, width: kind.width, height: kind.height };
-      }
-      return storeAsset(dir, await bytesOf(url));
-    },
+    importImage: async url => storeIncoming(dir, await bytesOf(url)),
     async readImage(src) {
       const bytes = await bytesOf(src);
       if (bytes.length > MAX_VIEW) throw new Error("it is too large to send (over 3.7 MB)");

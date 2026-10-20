@@ -3,8 +3,9 @@
 The scheduled task runs this every morning, and anyone can ask for it ("tidy the board"). It must be safe
 to run twice: the second run should change nothing. Sign every call `--as "Morning routine"`.
 
-Nobody is usually watching at this hour, so the CLI edits `.franklin/board.json` directly. That is
-expected; people see the result when they open the board.
+Nobody is usually watching at this hour, so the CLI works on the board folder (`~/Aboard`) directly and
+commits each change. That is expected; people see the result when they open the board, and
+`git -C ~/Aboard log` shows what the routine did.
 
 ## Steps
 
