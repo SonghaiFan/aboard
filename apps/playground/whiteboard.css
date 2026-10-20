@@ -247,7 +247,6 @@
 /* The cover is masked, so selection and drop feedback ride on the back instead. */
 .wb .fboard-item.fboard-folder:is([data-selected], :focus-visible, [data-drop-target="true"]) .fboard-folder-lid { box-shadow: none; }
 .wb .fboard-folder-back { transition: box-shadow 260ms var(--board-ease-lift); }
-.wb .fboard-folder-backing:has(+ .fboard-item:is([data-selected], :focus-visible)) .fboard-folder-back { box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 0 0 2px var(--wb-bg, #fff), 0 0 0 3.5px color-mix(in srgb, var(--tint) 80%, #000), 0 28px 44px -20px color-mix(in srgb, var(--tint) 70%, transparent); }
 .wb .fboard-folder-backing:has(+ .fboard-item[data-drop-target="true"]) .fboard-folder-back { box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 34px 54px -18px color-mix(in srgb, var(--tint) 90%, transparent), 0 4px 12px rgba(0,0,0,.2); }
 
 /* ---- Bottom bar stages: rest (+) · container (crumb, +) · selected (colors, actions, more) · drag (intent + delete zone) · toast (undo) ---- */
@@ -287,3 +286,12 @@
 @media (prefers-reduced-motion: reduce) { .wb .wb-color-popover { animation: none; } }
 .wb .wb-swatches .wb-color-dot { min-height: 0; }
 .wb .fboard-context-menu .wb-swatches .wb-color-dot:hover { background: var(--dot-bg); }
+
+/* ---- Selection reads as a die-cut sticker: a white border hugging the object's own shape, then its lift ---- */
+.wb { --sticker: 0 0 0 3px #fff, 0 0 0 3.5px rgb(0 0 0 / .06); }
+.wb .fboard-viewport .fboard-item:not(.fboard-folder)[data-selected] { box-shadow: var(--sticker), var(--board-shadow-3); }
+.wb .fboard-viewport .fboard-item[data-pile]:not(.fboard-folder)[data-selected] { box-shadow: var(--sticker), var(--board-shadow-1); }
+.wb .fboard-viewport[data-gesture="move"] .fboard-item:not(.fboard-folder)[data-selected] { box-shadow: var(--sticker), var(--board-shadow-4); }
+/* Folders: the back widens to the cover's edges so the border wraps the whole folder. */
+.wb .fboard-folder-back { transition: box-shadow 260ms var(--board-ease-lift), left .28s cubic-bezier(.32, .72, 0, 1), right .28s cubic-bezier(.32, .72, 0, 1); }
+.wb .fboard-folder-backing:has(+ .fboard-item:is([data-selected], :focus-visible)) .fboard-folder-back { left: 0; right: 0; box-shadow: var(--sticker), 0 28px 44px -20px color-mix(in srgb, var(--tint) 70%, transparent), 0 2px 6px rgba(0,0,0,.16); }
