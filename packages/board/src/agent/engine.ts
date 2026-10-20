@@ -17,6 +17,8 @@ export interface BoardAgentOptions {
   media?: BoardAgentMedia;
   /** The host's memory of change, for glance and wait_for_changes. */
   changes?: BoardChanges;
+  /** More for the read_board and glance headers, such as which board this is among several. */
+  context?: () => Record<string, JsonValue>;
   /** Where an item lives outside the board (a file path), shown to agents as `file`. */
   locate?: (id: string) => string | undefined;
   now?: () => Date;
@@ -151,17 +153,18 @@ export function createBoardAgent(options: BoardAgentOptions) {
   const revision = (value: unknown) => value === undefined || value === null || value === "" ? undefined : typeof value === "string" ? value.trim() : fail("since must be a revision (the rev from glance).");
   /** What changed after `since` (null: everything), for `name`; it then counts as seen. */
   const catchUp = async (changes: BoardChanges, name: string, since: string | null, waited?: string) => {
-    const { rev } = await changes.cursor(name), { changed, removed } = since === null ? { changed: [], removed: [] } : await changes.since(since);
+    const { rev } = await changes.cursor(name), { changed, removed, elsewhere } = since === null ? { changed: [] as string[], removed: [] as string[], elsewhere: undefined } : await changes.since(since);
     const look_ = look(), fresh = since === null ? look_.document.items : look_.document.items.filter(item => changed.includes(item.id));
     const ordered = readingOrder(look_, fresh), shown = ordered.slice(0, 200);
     const yours = name === "Agent" ? [] : readingOrder(look_, look_.document.items.filter(item => mentions(look_, item, name)));
     await changes.seen(name, rev);
     return text(render({
       now: clock(options.now?.() ?? new Date()),
-      rev, since, waited,
+      ...options.context?.(), rev, since, waited,
       note: since === null ? "Your first look: everything on the board is listed." : !fresh.length && !removed.length ? "Nothing has changed since you last looked." : undefined,
       user: person(look_),
       removed: removed.length ? removed : undefined,
+      elsewhere: elsewhere && Object.keys(elsewhere).length ? elsewhere : undefined,
       mentioning_you: yours.length ? yours.map(item => look_.refs.ref(item.id)) : undefined,
       unchanged: since !== null ? `${look_.document.items.length - fresh.length} items are as you last saw them; read_board shows everything.` : undefined,
       more: ordered.length > shown.length ? `${ordered.length - shown.length} more changed items are not listed; read_board shows everything.` : undefined,
@@ -235,7 +238,8 @@ export function createBoardAgent(options: BoardAgentOptions) {
       if (stacks) tally.stacks = stacks;
       return text(render({
         now: clock(options.now?.() ?? new Date()),
-        board: tally,
+        ...options.context?.(),
+        contents: tally,
         user: person(look_),
         more: ordered.length > shown.length ? `${ordered.length - shown.length} more items are not listed; narrow with scope, folder or query.` : undefined,
       }, "items", shown.map(item => describe(look_, item, "outline"))));
@@ -440,6 +444,8 @@ export function createBoardAgent(options: BoardAgentOptions) {
 
   return {
     tools,
+    /** Full ids for the ids an agent gave (short or full). Throws a message written for the agent. */
+    resolve(inputs: unknown): string[] { const look_ = look(); return idList(inputs).map(input => look_.item(input).id); },
     /** One line naming an item, e.g. `note "Jessica — yoga"`; hosts keep it to say what was removed. */
     gist(item: BoardItem) { const look_ = look(); return `${look_.name(item)} ${look_.label(item)}`; },
     /** Run a tool. Never throws: problems come back as `isError` results written for the agent to fix. */

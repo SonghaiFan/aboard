@@ -36,7 +36,7 @@ import {
 } from "./whiteboard-storage.js";
 import { DEFAULT_FOLDER_COLOR, FOLDER_COLORS, NOTE_COLORS, noteColor, type StickyData } from "./whiteboard-palette.js";
 import { WhenChip } from "./whiteboard-date.js";
-import { openSharedBoard, type SharedBoard } from "./whiteboard-shared.js";
+import { openBoardPage, openSharedBoard, type SharedBoard } from "./whiteboard-shared.js";
 
 const SAVED = "Saved in this browser";
 const SHARED = "Shared board · saved on this computer";
@@ -443,6 +443,7 @@ function Chrome({
           <strong>Aboard</strong>
         </a>
         <div className="wb-links" role="toolbar" aria-label="Board">
+          {shared && <BoardSwitcher shared={shared} notify={notify} />}
           <button
             type="button"
             title="Reset to interactive demo showcase"
@@ -658,6 +659,35 @@ function DragIcon({ intent }: { intent: BoardGesture["intent"] }) {
     delete: "M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3",
   }[intent];
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>;
+}
+/** Which board this is, the others to open, and (with a selection) where to send it. */
+function BoardSwitcher({ shared, notify }: { shared: SharedBoard; notify: (message: string) => void }) {
+  const selected = useBoardSnapshot().selectedIds, others = shared.boards.filter((name) => name !== shared.board);
+  const label = (name: string) => (name === "home" ? "Home" : name);
+  if (!others.length) return null;
+  return (
+    <select
+      className="wb-board"
+      aria-label="Board"
+      title="Boards: the home board and every A- folder in ~/Aboard"
+      value=""
+      onChange={(event) => {
+        const [verb, target] = event.target.value.split(":");
+        if (verb === "open") openBoardPage(target);
+        else if (verb === "move") shared.moveTo(selected, target).then(() => notify(`Moved to ${label(target)}`), (error: Error) => notify(error.message));
+      }}
+    >
+      <option value="" disabled hidden>{label(shared.board)}</option>
+      <optgroup label="Open">
+        {others.map((name) => <option key={name} value={`open:${name}`}>{label(name)}</option>)}
+      </optgroup>
+      {selected.length > 0 && (
+        <optgroup label={`Move ${selected.length === 1 ? "1 item" : `${selected.length} items`} to`}>
+          {others.map((name) => <option key={name} value={`move:${name}`}>{label(name)}</option>)}
+        </optgroup>
+      )}
+    </select>
+  );
 }
 /** What a new board starts from: the saved board, unless it is empty or the retired four-card starter. */
 function startingBoard(document: BoardDocument | null): BoardDocument {

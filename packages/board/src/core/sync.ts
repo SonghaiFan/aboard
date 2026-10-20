@@ -35,9 +35,10 @@ export function createBoardSync(store: BoardStore, transport: BoardSyncTransport
   /** `force`: the host said this is what it holds, whatever its number (a restarted host counts afresh). */
   const merge = (update: BoardRevision, force = false) => {
     if (update.rev <= rev && !force) return;
-    const next = mergeDocuments(agreed, local(), update.document);
+    // Take the board in first: if that fails, this tab still stands on its old revision, and its next
+    // push can't be mistaken for deleting what it never had.
+    adopt(mergeDocuments(agreed, local(), update.document));
     agreed = update.document; rev = update.rev;
-    adopt(next);
     if (!sameBoardDocument(local(), agreed)) { report("pending"); schedule(); } else report("synced");
   };
   async function flush() {
@@ -51,8 +52,8 @@ export function createBoardSync(store: BoardStore, transport: BoardSyncTransport
       backoff = 0;
       if (reply.rev >= rev) {
         const now = local();
-        agreed = reply.document; rev = reply.rev;
         adopt(now === sent ? reply.document : mergeDocuments(sent, now, reply.document));
+        agreed = reply.document; rev = reply.rev;
       }
       if (!sameBoardDocument(local(), agreed)) again = true;
       else report("synced");

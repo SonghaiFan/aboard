@@ -10,7 +10,9 @@ const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta n
 const { createBoardHost } = await import('../dist/server/aboard.mjs');
 const origin = `http://127.0.0.1:${port}`;
 const dir = resolve(process.env.ABOARD_DIR || join(homedir(), 'Aboard'));
-const board = await createBoardHost({ dir, publicDir: resolve(root, 'public'), legacy: resolve(root, '.franklin'), origins: [origin, `http://localhost:${port}`] });
+// Tabs compare builds when they reconnect, so a tab left open across an update reloads rather than syncing with old code.
+const build = String((await stat(resolve(root, 'dist/playground/main.js')).catch(() => null))?.mtimeMs ?? Date.now());
+const board = await createBoardHost({ dir, publicDir: resolve(root, 'public'), legacy: resolve(root, '.franklin'), origins: [origin, `http://localhost:${port}`], build });
 const server = http.createServer(async (req, res) => {
   try {
     if (await board.handle(req, res)) return;

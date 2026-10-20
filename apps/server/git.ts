@@ -5,9 +5,9 @@ import { splitFrontmatter } from "./folder.js";
 
 /**
  * The board's history is plain git: every change is a commit by whoever made it, and each reader's place
- * is a ref (refs/aboard/seen/<name>). Commits never depend on the user's git setup: no signing, no hooks.
+ * on each board is a ref (refs/aboard/seen/<board>/<name>, with "home" for the root). Commits never depend on the user's git setup: no signing, no hooks.
  */
-const IGNORE = [".aboard/server.json", ".aboard/lock", ".aboard/incoming/", ".DS_Store"];
+const IGNORE = ["**/.aboard/server.json", "**/.aboard/lock", "**/.aboard/incoming/", ".DS_Store"];
 function git(dir: string, args: string[], env: Record<string, string> = {}) {
   return new Promise<string>((resolve, reject) => execFile("git", ["-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", "-c", "core.quotepath=off", ...args],
     { cwd: dir, env: { ...process.env, ...env }, maxBuffer: 64 << 20 }, (error, stdout, stderr) => error ? reject(new Error((stderr || error.message).trim())) : resolve(stdout)));
@@ -38,9 +38,9 @@ export async function commit(dir: string, author: string, message: string, allow
 export async function fileAt(dir: string, rev: string, path: string) { return git(dir, ["show", `${rev}:${path}`]).catch(() => null); }
 export async function dirty(dir: string) { return !!(await git(dir, ["status", "--porcelain"])).trim(); }
 export async function head(dir: string) { return (await git(dir, ["rev-parse", "HEAD"])).trim(); }
-const ref = (reader: string) => `refs/aboard/seen/${slug(reader)}`;
-export async function seenBy(dir: string, reader: string) { return (await git(dir, ["rev-parse", "--verify", "-q", ref(reader)]).catch(() => "")).trim() || null; }
-export async function markSeen(dir: string, reader: string, at: string) { await git(dir, ["update-ref", ref(reader), at]); }
+const ref = (board: string, reader: string) => `refs/aboard/seen/${board || "home"}/${slug(reader)}`;
+export async function seenBy(dir: string, board: string, reader: string) { return (await git(dir, ["rev-parse", "--verify", "-q", ref(board, reader)]).catch(() => "")).trim() || null; }
+export async function markSeen(dir: string, board: string, reader: string, at: string) { await git(dir, ["update-ref", ref(board, reader), at]); }
 /** Whether `rev` names a commit in this repository. */
 export async function known(dir: string, rev: string) { return !!(await git(dir, ["rev-parse", "--verify", "-q", `${rev}^{commit}`]).catch(() => "")).trim(); }
 
@@ -49,20 +49,30 @@ export async function known(dir: string, rev: string) { return !!(await git(dir,
  * file; renames count under the new name), and one line for each item that went (its old first line).
  * Aboard's own .aboard/ is left out; moving things around is not news.
  */
-export async function changesBetween(dir: string, from: string, to: string) {
-  const out = await git(dir, ["diff", "--name-status", "-z", "-M", from, to, "--", ".", ":(exclude).aboard", ":(exclude).gitignore"]);
+export async function changesBetween(dir: string, from: string, to: string, board = "") {
+  // Paths come back relative to the board; the home board leaves the A- boards out.
+  const scope = board ? [`:(glob)${board}/**`] : [".", ":(glob,exclude)A-*/**"];
+  const out = await git(dir, ["diff", "--name-status", "-z", "-M", from, to, "--", ...scope, ":(glob,exclude)**/.aboard/**", ":(exclude).gitignore"]);
+  const local = (path: string) => board ? path.slice(board.length + 1) : path;
   const fields = out.split("\0").filter(Boolean), changed = new Set<string>(), removed: string[] = [];
   const owner = (path: string) => path.replace(/\.(png|jpe?g|gif|webp)\.md$/i, match => match.slice(0, -3));
   for (let index = 0; index < fields.length;) {
     const status = fields[index++];
-    if (status.startsWith("R") || status.startsWith("C")) { index++; changed.add(owner(fields[index++])); continue; }
-    const path = fields[index++];
+    if (status.startsWith("R") || status.startsWith("C")) { index++; changed.add(owner(local(fields[index++]))); continue; }
+    const full = fields[index++], path = local(full);
     if (status === "D") {
       if (/\.(png|jpe?g|gif|webp)\.md$/i.test(path)) continue;
-      const before = path.endsWith(".md") ? await git(dir, ["show", `${from}:${path}`]).catch(() => "") : "";
+      const before = path.endsWith(".md") ? await git(dir, ["show", `${from}:${full}`]).catch(() => "") : "";
       const line = before ? splitFrontmatter(before).body.split("\n", 1)[0].replace(/^# /, "").trim() : "";
       removed.push(`${path.endsWith(".md") ? "" : "picture "}"${line || path}" (${path})`.trim());
     } else changed.add(owner(path));
   }
   return { changed: [...changed], removed };
+}
+/** How many things changed on each A- board between two commits. */
+export async function boardsChanged(dir: string, from: string, to: string) {
+  const out = await git(dir, ["diff", "--name-only", "-z", from, to, "--", ":(glob)A-*/**", ":(glob,exclude)**/.aboard/**"]);
+  const counts: Record<string, number> = {};
+  for (const path of out.split("\0").filter(Boolean)) { const board = path.slice(0, path.indexOf("/")); counts[board] = (counts[board] ?? 0) + 1; }
+  return counts;
 }

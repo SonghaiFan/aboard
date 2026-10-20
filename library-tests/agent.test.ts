@@ -40,7 +40,7 @@ test("read_board gives the date, the person, and an outline in reading order", a
   const { call, store } = setup([note("b", 400, 10), note("a", 10, 30), folder("f", 10, 400), note("inside", 0, 0, { folderId: "f" })], user);
   const outline = body(await call("read_board"));
   assert.equal(outline.now, "Tuesday 2026-10-20 07:30");
-  assert.deepEqual(outline.board, { items: 4, notes: 3, folders: 1 });
+  assert.deepEqual(outline.contents, { items: 4, notes: 3, folders: 1 });
   assert.deepEqual(outline.items.map((item: { kind: string }) => item.kind), ["note", "note", "folder", "note"]);
   const refs = createRefs(store.getSnapshot().document.items.map(item => item.id));
   assert.deepEqual(outline.items.map((item: { id: string }) => item.id), ["a", "b", "f", "inside"].map(refs.ref));
@@ -171,5 +171,20 @@ test("sync pushes local edits, merges remote ones, and undo reverts what arrived
   assert.deepEqual(host.document.items.map(item => [item.x, item.y]), [[80, 0], [300, 99]]);
   store.undo();
   assert.equal(store.getSnapshot().document.items[1].y, 0, "undo takes back the change that arrived");
+  sync.dispose();
+});
+
+test("sync only moves to a new revision once the tab has taken that board in", async () => {
+  const pushes: number[] = [];
+  const start: BoardRevision = { rev: 1, document: doc([note("a", 0, 0)]) };
+  const store = createBoardStore(start.document), receive = store.receive;
+  const sync = createBoardSync(store, { async push(base, document) { pushes.push(base); return { rev: base + 1, document }; } }, start, { delay: 0 });
+  // The first board that arrives can't be taken in.
+  let broken = true;
+  store.receive = (value: unknown) => { if (broken) { broken = false; throw new Error("not now"); } receive(value); };
+  assert.throws(() => sync.receive({ rev: 5, document: doc([note("a", 0, 0), note("b", 9, 9)]) }));
+  store.move("a", { x: 30, y: 0 });
+  await new Promise(done => setTimeout(done, 20));
+  assert.deepEqual(pushes, [1], "the push still says it was made from revision 1, so the host merges b back in");
   sync.dispose();
 });

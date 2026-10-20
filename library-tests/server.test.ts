@@ -45,7 +45,7 @@ async function events(origin: string, count: number, during: () => Promise<unkno
       for (let end; (end = buffer.indexOf("\n\n")) >= 0;) {
         const block = buffer.slice(0, end); buffer = buffer.slice(end + 2);
         const event = /^event: (.+)$/m.exec(block)?.[1], data = /^data: (.+)$/m.exec(block)?.[1];
-        if (event && data) seen.push({ event, data: JSON.parse(data) });
+        if (event && data && event !== "hello") seen.push({ event, data: JSON.parse(data) });
       }
     }
   })();
@@ -67,7 +67,7 @@ test("sniffImage reads sizes from PNG, GIF and JPEG headers", () => {
 test("the folder is the board: Markdown, pictures and directories, with layout beside them", async () => {
   const dir = await scratch();
   try {
-    const empty = await scanBoard(dir);
+    const empty = await scanBoard({ root: dir, board: "" });
     const board: BoardDocument = { version: 1, items: [
       note("n1", "Jessica — yoga\nBring the mat", { x: 10, y: 20, data: { text: "Jessica — yoga\nBring the mat", color: "#fce7f3", date: "2026-10-21T16:00" } }),
       { id: "d1", type: "text", x: 300, y: 20, width: 210, height: 297, data: { title: "Week plan", text: "- swim\n- shop", textRich: { markdown: "- swim\n- shop", state: { root: 1 } } } },
@@ -76,7 +76,7 @@ test("the folder is the board: Markdown, pictures and directories, with layout b
       note("n3", "# not a heading", { folderId: "f1", x: 30, y: 30, stackId: "s1" }),
       { id: "i1", type: "image", x: 0, y: 400, width: 90, height: 90, data: { src: `data:image/png;base64,${PNG}`, title: "Dot.png", caption: "A tiny dot", naturalWidth: 1, naturalHeight: 1 } },
     ] };
-    const state = await writeBoard(dir, empty, board, async src => new Uint8Array(Buffer.from(src.split(",")[1], "base64")));
+    const state = await writeBoard({ root: dir, board: "" }, empty, board, async src => new Uint8Array(Buffer.from(src.split(",")[1], "base64")));
     assert.deepEqual(await listing(dir), [".aboard", ".aboard/layout.json", ".aboard/rich.json", "Dot.png", "Dot.png.md", "Jessica — yoga.md", "School", "School/# not a heading.md", "School/Permission slip.md", "Week plan.md"]);
     assert.equal(await readFile(join(dir, "Jessica — yoga.md"), "utf8"), "---\ncolor: pink\ndate: 2026-10-21T16:00\n---\nJessica — yoga\nBring the mat");
     assert.equal(await readFile(join(dir, "Week plan.md"), "utf8"), "# Week plan\n\n- swim\n- shop");
@@ -91,7 +91,7 @@ test("the folder is the board: Markdown, pictures and directories, with layout b
     assert.deepEqual(image.data, { src: "/board/files/Dot.png", title: "Dot.png", caption: "A tiny dot", naturalWidth: 1, naturalHeight: 1 });
     assert.ok(sameBoardDocument({ version: 1, items: board.items.filter(item => item.id !== "i1") }, { version: 1, items: state.document.items.filter(item => item.id !== "i1") }));
     // Writing the same board again touches nothing.
-    const before = await listing(dir), again = await writeBoard(dir, state, state.document, async () => { throw new Error("no fetch"); });
+    const before = await listing(dir), again = await writeBoard({ root: dir, board: "" }, state, state.document, async () => { throw new Error("no fetch"); });
     assert.ok(sameBoardDocument(again.document, state.document));
     assert.deepEqual(await listing(dir), before);
   } finally { await rm(join(dir, ".."), { recursive: true, force: true }); }
@@ -100,9 +100,9 @@ test("the folder is the board: Markdown, pictures and directories, with layout b
 test("titles rename files; renames and new files made outside Aboard keep or get their place", async () => {
   const dir = await scratch();
   try {
-    let state = await writeBoard(dir, await scanBoard(dir), { version: 1, items: [note("n1", "Shopping", { x: 5, y: 6 }), { id: "f1", type: "folder", kind: "folder", x: 400, y: 0, width: 240, height: 240, data: { title: "Errands" } }, note("n2", "Post office", { folderId: "f1" })] }, async () => new Uint8Array());
+    let state = await writeBoard({ root: dir, board: "" }, await scanBoard({ root: dir, board: "" }), { version: 1, items: [note("n1", "Shopping", { x: 5, y: 6 }), { id: "f1", type: "folder", kind: "folder", x: 400, y: 0, width: 240, height: 240, data: { title: "Errands" } }, note("n2", "Post office", { folderId: "f1" })] }, async () => new Uint8Array());
     const retitle = (items: BoardItem[]) => items.map(item => item.id === "n1" ? { ...item, data: { ...item.data as object, text: "Groceries\nMilk" } } : item.id === "f1" ? { ...item, data: { title: "Chores" } } : item);
-    state = await writeBoard(dir, state, { version: 1, items: retitle(state.document.items) }, async () => new Uint8Array());
+    state = await writeBoard({ root: dir, board: "" }, state, { version: 1, items: retitle(state.document.items) }, async () => new Uint8Array());
     assert.deepEqual((await listing(dir)).filter(path => !path.startsWith(".aboard")), ["Chores", "Chores/Post office.md", "Groceries.md"]);
     // Someone renames and moves files by hand, and drops in a new one.
     await rename(join(dir, "Groceries.md"), join(dir, "Shop list.md"));
@@ -110,7 +110,7 @@ test("titles rename files; renames and new files made outside Aboard keep or get
     await writeFile(join(dir, "Chores/Deep/ignored.md"), "folders don't nest");
     await writeFile(join(dir, "Call the plumber.md"), "Call the plumber");
     const was = new Map([["Groceries.md", "Groceries\nMilk"]]);
-    const read = await scanBoard(dir, async path => was.get(path) ?? null);
+    const read = await scanBoard({ root: dir, board: "" }, async path => was.get(path) ?? null);
     assert.equal(read.placed, true);
     const byText = (text: string) => read.document.items.find(item => (item.data as { text?: string }).text?.startsWith(text))!;
     assert.equal(byText("Groceries").id, "n1", "a renamed file keeps its id");
@@ -130,7 +130,7 @@ test("MCP over HTTP: every call is a commit by its agent, and every tab hears ab
     assert.match(init.body.result.instructions, /Start every task with glance/);
     assert.equal((await board.mcp({ jsonrpc: "2.0", method: "notifications/initialized" }, session)).response.status, 202);
     const list = await board.mcp({ jsonrpc: "2.0", id: 2, method: "tools/list" }, session);
-    assert.deepEqual(list.body.result.tools.map((tool: { name: string }) => tool.name), ["read_board", "read_items", "add_items", "update_items", "arrange_items", "organize_items", "delete_items", "glance", "wait_for_changes", "show_items"]);
+    assert.deepEqual(list.body.result.tools.map((tool: { name: string }) => tool.name), ["read_board", "read_items", "add_items", "update_items", "arrange_items", "organize_items", "delete_items", "glance", "wait_for_changes", "show_items", "move_to_board"]);
     const seen = await events(board.origin, 3, () => board.mcp({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "add_items", arguments: { items: [{ kind: "note", text: "Jessica: yoga", color: "pink", date: "2026-10-20T16:00" }] } } }, session));
     assert.deepEqual(seen.map(event => event.event), ["board", "board", "activity"]);
     assert.deepEqual(seen[2].data, { agent: "Claude Code", summary: "added a note" });
@@ -198,7 +198,7 @@ test("glance: each reader catches up from its own last look, through git", async
     assert.deepEqual(second.changed.map((item: any) => item.text), ["Groceries\nEggs"]);
     assert.deepEqual(second.removed, ['"Codex: check the printer" (Codex check the printer.md)']);
     assert.equal((await board.body("glance", {}, "Researcher")).changed.length, 1, "another reader keeps its own place");
-    assert.ok(git(board.dir, "for-each-ref", "--format=%(refname)", "refs/aboard/seen").includes("refs/aboard/seen/codex"));
+    assert.ok(git(board.dir, "for-each-ref", "--format=%(refname)", "refs/aboard/seen").includes("refs/aboard/seen/home/codex"));
     assert.match((await board.call("glance", { since: "nonsense" })).content[0].text, /not a revision/);
   } finally { await board.stop(); }
 });
@@ -291,5 +291,54 @@ test("an empty board brings over the retired Franklin board", async () => {
     const items = JSON.parse(result.content[0].text as string).items;
     assert.deepEqual(items.map((item: any) => [item.kind, item.file, item.color]), [["note", "Night notes.md", "charcoal"], ["image", "Sunset.png", undefined]]);
     assert.match(git(dir, "log", "--format=%s"), /Bring over the Franklin board/);
+  } finally { await rm(join(dir, ".."), { recursive: true, force: true }); }
+});
+
+test("every A- folder is a board of its own; things move between boards as files", async () => {
+  const board = await start();
+  try {
+    await mkdir(join(board.dir, "A-demo"));
+    await writeFile(join(board.dir, "A-demo", "Plan.md"), "# Plan\n\nDraft");
+    const home = await board.body("add_items", { items: [{ kind: "note", text: "Loose idea" }, { kind: "folder", title: "Trip", items: [{ kind: "note", text: "Tickets" }] }] }, "Codex");
+    const outline = await board.body("read_board", {});
+    assert.equal(outline.board, "home");
+    assert.deepEqual(outline.boards, ["home", "A-demo"]);
+    assert.equal(outline.items.some((item: any) => item.text === "Plan"), false, "an A- folder is not a folder on the home board");
+    const demo = await board.body("read_board", { board: "A-demo" });
+    assert.deepEqual(demo.items.map((item: any) => [item.kind, item.title, item.file]), [["document", "Plan", "A-demo/Plan.md"]]);
+    await board.body("glance", { board: "A-demo" }, "Codex");
+    await board.body("glance", {}, "Codex");
+    // Move the folder (with its note) and the loose note from home to A-demo.
+    const ids = home.added.filter((item: any) => !item.in).map((item: any) => item.id);
+    assert.deepEqual(await board.body("move_to_board", { ids, to: "A-demo" }, "Codex"), { moved: 3, to: "A-demo" });
+    assert.deepEqual((await listing(board.dir)).filter(path => path.endsWith(".md")), ["A-demo/Loose idea.md", "A-demo/Plan.md", "A-demo/Trip/Tickets.md"]);
+    assert.equal(git(board.dir, "log", "-1", "--format=%an|%s"), "Codex|Codex: moved 3 items from home to A-demo");
+    const after = await board.body("read_board", { board: "A-demo" });
+    assert.deepEqual(after.items.map((item: any) => item.id).sort(), [...ids, home.added.find((item: any) => item.in).id, demo.items[0].id].sort(), "ids travel with the files");
+    const seen = await board.body("glance", { board: "A-demo" }, "Codex");
+    assert.deepEqual(seen.changed.map((item: any) => item.file).sort(), ["A-demo/Loose idea.md", "A-demo/Trip", "A-demo/Trip/Tickets.md"].filter(file => seen.changed.some((item: any) => item.file === file)));
+    assert.ok(seen.changed.length >= 2);
+    assert.equal((await board.body("glance", {}, "Codex")).elsewhere?.["A-demo"] > 0, true, "a glance at home mentions the other boards that changed");
+    // The person moves one back from the browser.
+    const tickets = after.items.find((item: any) => item.text === "Tickets").id;
+    const back = await board.post("/board/move?board=A-demo", { ids: [tickets], to: "home" });
+    assert.deepEqual(await back.json(), { moved: 1, to: "home" });
+    assert.ok((await listing(board.dir)).includes("Tickets.md"));
+    assert.match((await board.call("read_board", { board: "A-nowhere" })).content[0].text, /There is no board "A-nowhere". Boards: home, A-demo/);
+    assert.equal((await fetch(`${board.origin}/board?board=A-nowhere`)).status, 404);
+  } finally { await board.stop(); }
+});
+
+test("without a server, boards and moves work on the folder too", async () => {
+  const dir = await scratch();
+  try {
+    await callBoardFile(dir, dir, "add_items", { items: [{ kind: "note", text: "Pack the tent" }] }, "Morning routine");
+    await mkdir(join(dir, "A-camping"));
+    const id = JSON.parse((await callBoardFile(dir, dir, "read_board", {})).content[0].text as string).items[0].id;
+    const moved = await callBoardFile(dir, dir, "move_to_board", { ids: [id], to: "A-camping" }, "Morning routine");
+    assert.ok(!moved.isError, JSON.stringify(moved));
+    assert.deepEqual((await listing(dir)).filter(path => path.endsWith(".md")), ["A-camping/Pack the tent.md"]);
+    const camping = JSON.parse((await callBoardFile(dir, dir, "read_board", { board: "A-camping" })).content[0].text as string);
+    assert.equal(camping.items[0].id, id);
   } finally { await rm(join(dir, ".."), { recursive: true, force: true }); }
 });

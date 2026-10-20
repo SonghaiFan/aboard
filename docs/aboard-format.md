@@ -34,6 +34,26 @@ One rule decides where each piece of information lives:
 
 A paperclip doesn't change the papers it holds, so stacks live in the layout too.
 
+## Boards
+
+`~/Aboard` holds several boards. The root is the **home board**, and every top-level folder whose name
+starts with `A-` (`A-demo`, `A-School`) is **a board of its own**, with the same structure inside: its
+notes, its folders one level deep, and its own `.aboard/layout.json`.
+
+```
+~/Aboard/
+  Groceries.md          on the home board
+  Archive/              a folder on the home board
+  A-demo/               the "A-demo" board
+    Plan.md
+    Trips/              a folder on A-demo
+    .aboard/layout.json
+```
+
+Things move between boards as files. Ids, positions inside folders and formatting move with them, so
+nothing is lost. "Open as space" is only a way of looking at a folder, like a stack; it moves nothing on
+disk. Making a board is making a folder: `mkdir ~/Aboard/A-name`.
+
 ## Items
 
 | On disk | Item | Content |
@@ -44,7 +64,7 @@ A paperclip doesn't change the papers it holds, so stacks live in the layout too
 | A directory at the top level | folder | The title is the directory name. Its notes, documents and images are inside. |
 
 Folders don't nest: directories inside a folder are ignored. So are dotfiles and every other kind of
-file.
+file. On the home board, `A-` folders are other boards, not folders.
 
 ### Frontmatter
 
@@ -106,7 +126,7 @@ dropped.
   - Edits made in the browser are committed by the person after 20 quiet seconds.
   - Changes made outside Aboard are committed as "Outside Aboard" before the next agent call.
   - Commits use the git `user.name` when there is one, otherwise "You".
-- **Each reader's place** is a ref, `refs/aboard/seen/<name>`. `glance` compares that commit with
+- **Each reader's place** on each board is a ref, `refs/aboard/seen/<board>/<name>` (`home` for the root). `glance` compares that commit with
   `HEAD`: files added or changed (not `.aboard/`) are listed, removed files are reported by their old
   first line, and then the ref moves to `HEAD`. `since` accepts any commit.
 - **Undo** within a session is the browser's undo. Older changes can be taken back with `git revert`.

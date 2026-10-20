@@ -15,6 +15,9 @@ folder is the board**:
 - Positions, sizes and stacks are kept in `.aboard/layout.json`.
 - Git keeps the history, including who did what.
 
+`~/Aboard` can hold several boards: the root is the home board, and every `A-…` folder is a board of its
+own. Tools take `board` (default `"home"`), and `move_to_board` moves things between boards.
+
 What is on the board is the shared context: what others wrote tells you what is going on, and what you
 write is how the next reader finds out. The full format is in `docs/aboard-format.md`.
 

@@ -52,6 +52,9 @@ export function sniffImage(bytes: Uint8Array): { mime: string; ext: string; widt
   return null;
 }
 
+/** Top-level directories named "A-…" are boards of their own, beside the home board at the root. */
+export const BOARD = /^A-/;
+export const boardDir = (root: string, board: string) => board ? join(root, board) : root;
 /** Board files are served at /board/files/<path>; items store that URL as their picture's src. */
 export const FILES = "/board/files/";
 export const srcOfPath = (path: string) => FILES + path.split("/").map(encodeURIComponent).join("/");

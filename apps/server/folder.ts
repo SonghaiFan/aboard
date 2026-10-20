@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { DOCUMENT_SIZE, boundsOf, repairBoardMembership, validateDocument, type BoardDocument, type BoardItem, type JsonValue } from "@franklin-board/react/core";
 import { findSpace, flow } from "@franklin-board/react/agent";
 import { NOTE_COLORS } from "../playground/whiteboard-palette.js";
-import { boardPaths, pathOfSrc, sniffImage, srcOfPath } from "./files.js";
+import { BOARD, boardDir, boardPaths, pathOfSrc, sniffImage, srcOfPath } from "./files.js";
 
 /**
  * The board as a folder (docs/aboard-format.md): notes and documents are Markdown files, pictures are
@@ -16,6 +16,8 @@ export interface LayoutEntry { path: string; x: number; y: number; w: number; h:
 export interface Layout { version: 1; items: Record<string, LayoutEntry> }
 type Rich = Record<string, Record<string, JsonValue>>;
 export interface BoardState { document: BoardDocument; layout: Layout }
+/** Where a board lives: the root of ~/Aboard, and which board in it ("" for the home board at the root, or an "A-…" folder). */
+export interface Where { root: string; board: string }
 type Data = Record<string, JsonValue>;
 type Kind = "note" | "document" | "image" | "folder";
 
@@ -92,11 +94,14 @@ export async function readJson<T>(file: string, fallback: T): Promise<T> {
 }
 const visible = (name: string) => !name.startsWith(".") && name !== "node_modules";
 type Found = { path: string; kind: Kind };
-async function listBoard(dir: string): Promise<Found[]> {
+async function listBoard(where: Where): Promise<Found[]> {
+  const dir = boardDir(where.root, where.board);
   const found: Found[] = [];
   const classify = (path: string): Kind | null => IMAGE.test(path) ? "image" : path.endsWith(".md") && !SIDECAR.test(path) ? "note" : null;
   const names = async (path: string) => (await readdir(path, { withFileTypes: true }).catch(() => [])).filter(entry => visible(entry.name)).sort((a, b) => a.name.localeCompare(b.name));
   for (const entry of await names(dir)) {
+    // A- folders beside the home board's own things are boards of their own.
+    if (entry.isDirectory() && !where.board && BOARD.test(entry.name)) continue;
     if (entry.isDirectory()) {
       found.push({ path: entry.name, kind: "folder" });
       // Folders don't nest: only files directly inside count.
@@ -111,10 +116,10 @@ const kindClass = (kind: Kind) => kind === "document" ? "note" : kind;
  * Read the folder as a board. Files the layout doesn't know get ids and free places (`placed` says so).
  * `remember` tells what a path used to hold, so a file renamed outside Aboard keeps its item.
  */
-export async function scanBoard(dir: string, remember?: (path: string) => Promise<string | null>): Promise<BoardState & { placed: boolean }> {
-  const paths = boardPaths(dir), layout = await readJson<Layout>(paths.layout, { version: 1, items: {} }), rich = await readJson<Rich>(paths.rich, {});
+export async function scanBoard(where: Where, remember?: (path: string) => Promise<string | null>): Promise<BoardState & { placed: boolean }> {
+  const dir = boardDir(where.root, where.board), paths = boardPaths(dir), layout = await readJson<Layout>(paths.layout, { version: 1, items: {} }), rich = await readJson<Rich>(paths.rich, {});
   const known = Object.entries(layout.items ?? {}).filter(([, entry]) => entry && typeof entry.path === "string");
-  const found = await listBoard(dir), present = new Set(found.map(file => file.path));
+  const found = await listBoard(where), present = new Set(found.map(file => file.path));
   const idOf = new Map<string, string>(known.filter(([, entry]) => present.has(entry.path)).map(([id, entry]) => [entry.path, id]));
   // Files that moved or were renamed outside Aboard keep their id: first by name, then one-for-one within a folder.
   const missing = known.filter(([, entry]) => !present.has(entry.path));
@@ -153,7 +158,7 @@ export async function scanBoard(dir: string, remember?: (path: string) => Promis
       const { front, body } = side === null ? { front: {} as Record<string, string>, body: "" } : splitFrontmatter(side);
       const ratio = size.height / size.width, width = Math.round(Math.max(90, Math.min(320, 2000 / ratio)));
       items.push({ ...base, type: "image", width: entry?.w ?? width, height: entry?.h ?? Math.round(Math.max(70, width * ratio)), ...member,
-        data: { src: srcOfPath(file.path), title: baseOf(file.path), caption: body, ...(front.note ? { note: front.note } : {}), naturalWidth: size.width, naturalHeight: size.height, ...extra } });
+        data: { src: srcOfPath(joinPath(where.board, file.path)), title: baseOf(file.path), caption: body, ...(front.note ? { note: front.note } : {}), naturalWidth: size.width, naturalHeight: size.height, ...extra } });
     } else {
       const { kind, data } = parseMarkdown(await readFile(join(dir, file.path), "utf8"));
       const size = kind === "document" ? DOCUMENT_SIZE : NOTE;
@@ -212,7 +217,8 @@ export const fileText = (item: BoardItem) => { const kind = kindOfItem(item), da
  * from outside the board (an upload waiting in .aboard/incoming, an app asset, a URL). Returns the folder
  * as read back afterwards, which is the truth: pictures' src and titles follow their files.
  */
-export async function writeBoard(dir: string, now: BoardState, next: BoardDocument, bytes: (src: string) => Promise<Uint8Array>): Promise<BoardState> {
+export async function writeBoard(where: Where, now: BoardState, next: BoardDocument, bytes: (src: string) => Promise<Uint8Array>): Promise<BoardState> {
+  const dir = boardDir(where.root, where.board);
   const before = new Map(now.document.items.map(item => [item.id, item]));
   const path = new Map(Object.entries(now.layout.items).map(([id, entry]) => [id, entry.path]));
   const after = new Set(next.items.map(item => item.id)), at = (relative: string) => join(dir, relative);
@@ -263,7 +269,7 @@ export async function writeBoard(dir: string, now: BoardState, next: BoardDocume
     const data = record(item.data), parent = item.folderId ? path.get(item.folderId) ?? "" : "", current = path.get(item.id), old = before.get(item.id);
     let picture: Uint8Array | null = null, ext = ".md";
     if (kind === "image") {
-      const own = pathOfSrc(str(data.src));
+      const full = pathOfSrc(str(data.src)), own = full === null ? null : !where.board ? full : full.startsWith(`${where.board}/`) ? full.slice(where.board.length + 1) : null;
       if (!current || own !== current) picture = await bytes(str(data.src));
       ext = current && own === current ? /\.[^.]+$/.exec(current)![0] : `.${sniffImage(picture!)?.ext ?? "png"}`;
     }
@@ -300,6 +306,6 @@ export async function writeBoard(dir: string, now: BoardState, next: BoardDocume
   }
   if (Object.keys(rich).length) await writeIfChanged(boardPaths(dir).rich, richText(rich));
   else await rm(boardPaths(dir).rich, { force: true });
-  const { placed: _placed, ...state } = await scanBoard(dir);
+  const { placed: _placed, ...state } = await scanBoard(where);
   return state;
 }

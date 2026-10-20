@@ -16,6 +16,14 @@ agents ── MCP (/mcp) ─┬─ HTTP (/agent/call) ──┼── Aboard ser
 Like a whiteboard in a kitchen, it sends nothing to anyone. Agents come and look, and any agent is
 welcome: there is nothing to install or register.
 
+## Boards
+
+`~/Aboard` holds several boards: the home board at the root, and one for every `A-…` folder in it. Every
+tool takes `board` (`"home"` by default, or `"A-demo"`). `read_board` and `glance` name the current board
+and list them all, and a glance also counts what changed on the other boards (`elsewhere`).
+`move_to_board` moves things between boards; in the browser, the board switcher in the top bar does the
+same for the selection. Tabs open a board with `?board=A-demo`.
+
 ## Ways in
 
 | | How | Notes |
@@ -40,6 +48,7 @@ welcome: there is nothing to install or register.
 | `organize_items` | `folder` (a new folder from items), `file`, `unfile`, `stack`, `unstack`. |
 | `delete_items` | Delete; a folder's contents stay on the board unless `contents: "delete"`. |
 | `show_items` | Glide the person's view to items and select them. |
+| `move_to_board` | Move items (a folder with its contents) to another board; ids travel with them. |
 
 Results are compact JSON text: a header, then one item per line. Ids are short codes (four or more
 characters) derived from item ids; they are stable across reloads and renames, and full ids work too.
@@ -54,6 +63,7 @@ on this computer may use the board, as anyone in a house may write on the fridge
 
 ## The rules the engine keeps
 
+- **One board at a time.** Each call works on one board (`board`), except `move_to_board`.
 - **Atomic and undoable.** Each call that changes the board is one validated transaction and one commit.
   In the browser, it is one undo step.
 - **No overlaps by default.** Placement searches outward for a spot that keeps 24px clear of everything,
