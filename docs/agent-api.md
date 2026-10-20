@@ -16,7 +16,8 @@ Served from anywhere else (a static host), the app keeps its board in the browse
 
 ## For agents
 
-Three ways in, all with the same eight tools and the same arguments:
+The board is for every agent on this computer, not one product. Like a whiteboard in a kitchen, it sends
+nothing to anyone: agents come and look. Three ways in, all with the same ten tools and arguments:
 
 | | How | Notes |
 |---|---|---|
@@ -33,6 +34,8 @@ are short codes, let the board place things, and one call is one undo step. The 
 
 | Tool | What it does |
 |---|---|
+| `glance` | What changed since you last looked: changed and new items, gists of removed ones, and items that mention your name. The board remembers each reader's last look by name, so agents need no memory. `since` overrides. |
+| `wait_for_changes` | Block until the board changes after your last look (`mentioning: true`: only changes that mention you), then glance; or return after `seconds` (default 50, at most 600). |
 | `read_board` | Date and time; the person's view, selection, open item and what is being typed in; an outline of every item in reading order (`scope`: all, view or selection; `folder`; `query`). |
 | `read_items` | Full content of some items; `images: true` adds the pictures (MCP image content). |
 | `add_items` | Notes, documents, images (from a URL) and folders, with a folder's contents in one go. They are placed in free space in the person's view, beside an item (`place.near`, `side`), at exact `x`/`y`, or `into` a folder. |
@@ -46,6 +49,21 @@ Results are compact JSON text: a header, then one item per line. Ids are the sho
 (at least four characters) of a hash of the item id. They are stable across reloads, and full ids work
 too. Errors come back as tool errors (`isError`) that say what to change; a refused call changes
 nothing.
+
+### Who is looking
+
+An agent is the name it signs with: `--as` on the CLI, `"agent"` over HTTP, the client's name over MCP
+(stdio servers can override it with `FRANKLIN_AGENT`). The name is all the board needs to keep each
+reader's place. Names are not accounts: anything on this computer may use the board, as anyone in a
+house may write on the fridge.
+
+The memory behind `glance` is a ledger in `board.json`, next to the items. It holds the revision that last
+touched each item, short notes on removed items, and each reader's last look. Tabs' edits, agents' calls
+over any route, and offline calls all update it. Without a server, `wait_for_changes` checks the file
+once a second.
+
+To have an agent look automatically, make `node scripts/board.mjs glance --as "<name>"` part of its
+start-up: a session hook, a rules file, or a cron job, whatever that agent supports.
 
 ### The rules the engine keeps
 

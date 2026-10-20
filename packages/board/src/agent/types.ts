@@ -53,3 +53,17 @@ export interface AgentTool {
   inputSchema: Record<string, unknown>;
   annotations: { title: string; readOnlyHint: boolean; destructiveHint: boolean; idempotentHint: boolean; openWorldHint: boolean };
 }
+/**
+ * A board's memory of change, kept by its host: which revision touched each item, what was removed, and
+ * when each reader (by the name an agent signs with) last looked. Agents need no memory of their own.
+ */
+export interface BoardChanges {
+  /** The current revision, and the revision `reader` last looked at (null: never). */
+  cursor(reader: string): { rev: number; seen: number | null };
+  /** Ids of items added or changed after revision `since`, and one-line gists of items removed after it. */
+  since(since: number): { changed: string[]; removed: string[] };
+  /** Remember that `reader` has now seen revision `rev`. */
+  seen(reader: string, rev: number): void;
+  /** True as soon as a change after `since` passes `test` (given the changed ids); false after `seconds`. */
+  wait(since: number, seconds: number, test: (changed: string[]) => boolean): Promise<boolean>;
+}

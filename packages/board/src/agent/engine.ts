@@ -5,7 +5,7 @@ import type { BoardDocument, BoardItem, JsonValue, Point } from "../core/types.j
 import { createRefs, type Refs } from "./refs.js";
 import { findSpace, flow, type Size } from "./space.js";
 import { agentTools } from "./tools.js";
-import type { AgentContent, AgentField, AgentFields, AgentKind, AgentKinds, AgentResult, AgentUser, BoardAgentMedia } from "./types.js";
+import type { AgentContent, AgentField, AgentFields, AgentKind, AgentKinds, AgentResult, AgentUser, BoardAgentMedia, BoardChanges } from "./types.js";
 
 export interface BoardAgentOptions {
   store: BoardStore;
@@ -15,6 +15,8 @@ export interface BoardAgentOptions {
   /** Glide the person's view to these items (all items when empty). */
   show?: (ids: string[], select: boolean) => void;
   media?: BoardAgentMedia;
+  /** The host's memory of change, for glance and wait_for_changes. */
+  changes?: BoardChanges;
   now?: () => Date;
 }
 export interface AgentCallContext { /** Who is calling, for undo labels and activity, e.g. "Claude Code". */ agent?: string }
@@ -129,6 +131,38 @@ export function createBoardAgent(options: BoardAgentOptions) {
     return rows.flatMap(row => row.sort((a, b) => anchor(a).x - anchor(b).x || (a.folderId ? 1 : 0) - (b.folderId ? 1 : 0)));
   };
 
+  /** The person at the board, in short ids; or a sentence saying nobody is there. */
+  const person = (look: Look) => {
+    const user = look.user;
+    if (!user) return "Nobody has the board open right now.";
+    const ref = (id: string | null) => id && look.byId.has(id) ? look.refs.ref(id) : undefined;
+    const round = (view: Bounds) => ({ x: Math.round(view.x), y: Math.round(view.y), width: Math.round(view.width), height: Math.round(view.height) });
+    return Object.fromEntries(Object.entries({ view: user.view ? round(user.view) : undefined, selection: user.selection.map(ref).filter(Boolean),
+      open: ref(user.open), folder: ref(user.folder), editing: user.editing.map(ref).filter(Boolean) }).filter(([, value]) => value !== undefined && !(Array.isArray(value) && !value.length)));
+  };
+  /** Whether an item's content says this name, the way a person scans a board for their own. */
+  const mentions = (look: Look, item: BoardItem, name: string) =>
+    name.trim().length > 1 && JSON.stringify(look.kindOf(item)?.describe(item.data) ?? {}).toLowerCase().includes(name.trim().toLowerCase());
+  const reader = (context: AgentCallContext) => context.agent?.trim() || "Agent";
+  /** What changed after `since`, for `name`; it then counts as seen. */
+  const catchUp = (changes: BoardChanges, name: string, since: number, waited?: string) => {
+    const look_ = look(), { rev } = changes.cursor(name), { changed, removed } = changes.since(since);
+    const fresh = since <= 0 ? look_.document.items : look_.document.items.filter(item => changed.includes(item.id));
+    const ordered = readingOrder(look_, fresh), shown = ordered.slice(0, 200);
+    const yours = name === "Agent" ? [] : readingOrder(look_, look_.document.items.filter(item => mentions(look_, item, name)));
+    changes.seen(name, rev);
+    return text(render({
+      now: clock(options.now?.() ?? new Date()),
+      rev, since, waited,
+      note: since <= 0 ? "Your first look: everything on the board is listed." : !fresh.length && !removed.length ? "Nothing has changed since you last looked." : undefined,
+      user: person(look_),
+      removed: removed.length ? removed : undefined,
+      mentioning_you: yours.length ? yours.map(item => look_.refs.ref(item.id)) : undefined,
+      unchanged: since > 0 ? `${look_.document.items.length - fresh.length} items are as you last saw them; read_board shows everything.` : undefined,
+      more: ordered.length > shown.length ? `${ordered.length - shown.length} more changed items are not listed; read_board shows everything.` : undefined,
+    }, "changed", shown.map(item => describe(look_, item, "outline"))));
+  };
+
   const fieldsOf = (raw: Args, kind: AgentKind, name: string): AgentFields => {
     const fields: AgentFields = {};
     for (const field of FIELDS) {
@@ -194,14 +228,10 @@ export function createBoardAgent(options: BoardAgentOptions) {
       for (const item of look_.document.items) tally[`${look_.name(item)}s`] = (tally[`${look_.name(item)}s`] ?? 0) + 1;
       const stacks = new Set(look_.document.items.flatMap(item => item.stackId ? [item.stackId] : [])).size;
       if (stacks) tally.stacks = stacks;
-      const ref = (id: string | null) => id && look_.byId.has(id) ? look_.refs.ref(id) : undefined;
-      const round = (view: Bounds) => ({ x: Math.round(view.x), y: Math.round(view.y), width: Math.round(view.width), height: Math.round(view.height) });
       return text(render({
         now: clock(options.now?.() ?? new Date()),
         board: tally,
-        user: user ? Object.fromEntries(Object.entries({ view: user.view ? round(user.view) : undefined, selection: user.selection.map(ref).filter(Boolean),
-          open: ref(user.open), folder: ref(user.folder), editing: user.editing.map(ref).filter(Boolean) }).filter(([, value]) => value !== undefined && !(Array.isArray(value) && !value.length)))
-          : "Nobody has the board open right now.",
+        user: person(look_),
         more: ordered.length > shown.length ? `${ordered.length - shown.length} more items are not listed; narrow with scope, folder or query.` : undefined,
       }, "items", shown.map(item => describe(look_, item, "outline"))));
     },
@@ -379,6 +409,21 @@ export function createBoardAgent(options: BoardAgentOptions) {
       });
       return { ...text(render({ deleted: [...removing].map(id => look_.refs.ref(id)), ...(released ? { released: `${released} items from deleted folders are back on the board` } : {}) })), summary };
     },
+    async glance(args, context) {
+      const changes = options.changes ?? fail("This board keeps no history of changes; use read_board.");
+      const name = reader(context), since = number(args.since, "since") ?? changes.cursor(name).seen ?? 0;
+      return catchUp(changes, name, Math.max(0, Math.floor(since)));
+    },
+    async wait_for_changes(args, context) {
+      const changes = options.changes ?? fail("This board keeps no history of changes, so it can't wait for them.");
+      const name = reader(context), cursor = changes.cursor(name);
+      const since = Math.max(0, Math.floor(number(args.since, "since") ?? cursor.seen ?? cursor.rev));
+      const seconds = Math.min(600, Math.max(0, number(args.seconds, "seconds") ?? 50)), only = args.mentioning === true;
+      const test = (ids: string[]) => { if (!only) return true; const look_ = look(); return ids.some(id => { const item = look_.byId.get(id); return !!item && mentions(look_, item, name); }); };
+      if (await changes.wait(since, seconds, test)) return catchUp(changes, name, since, "changed");
+      return text(render({ now: clock(options.now?.() ?? new Date()), rev: changes.cursor(name).rev, since,
+        waited: `Nothing${only ? ` mentioning ${name}` : ""} changed in ${seconds} seconds.` }));
+    },
     async show_items(args) {
       const look_ = look();
       if (!options.show || !look_.user) fail("Nobody has the board open right now, so there is nothing to show. Changes are saved and will be there when someone opens it.");
@@ -390,6 +435,8 @@ export function createBoardAgent(options: BoardAgentOptions) {
 
   return {
     tools,
+    /** One line naming an item, e.g. `note "Jessica — yoga"`; hosts keep it to say what was removed. */
+    gist(item: BoardItem) { const look_ = look(); return `${look_.name(item)} ${look_.label(item)}`; },
     /** Run a tool. Never throws: problems come back as `isError` results written for the agent to fix. */
     async call(name: string, args: unknown = {}, context: AgentCallContext = {}): Promise<AgentResult> {
       const handler = Object.hasOwn(handlers, name) ? handlers[name] : undefined;

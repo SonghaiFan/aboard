@@ -7,6 +7,7 @@ import { createBoardAgent, type AgentResult, type AgentUser } from "@franklin-bo
 import { instructions, tools, whiteboardAgentKinds } from "../playground/whiteboard-agent.js";
 import { boardPaths, localFile, nodeMedia, readBoardFile, storeAsset, withBoardLock, writeBoardFile } from "./files.js";
 import { createMcpDispatcher, type McpSession } from "./mcp.js";
+import { ledgerChanges, record } from "./ledger.js";
 
 export { instructions, tools };
 export const SERVER_INFO = { name: "franklin-board", title: "Franklin Board", version: "0.1.0" };
@@ -35,7 +36,8 @@ export async function createBoardHost(options: BoardHostOptions) {
   const { dir } = options, paths = boardPaths(dir);
   const initial = await readBoardFile(dir);
   const store = createBoardStore(initial.document, { historyLimit: 1 });
-  let rev = initial.rev;
+  let rev = initial.rev, previous = store.getSnapshot().document;
+  const ledger = initial.ledger, watchers = new Set<(changed: string[]) => void>();
   const revisions = new Map<number, BoardDocument>([[rev, store.getSnapshot().document]]);
   const tabs = new Map<string, Tab>();
   const sessions = new Map<string, McpSession>();
@@ -45,7 +47,7 @@ export async function createBoardHost(options: BoardHostOptions) {
   const save = () => {
     clearTimeout(timer);
     timer = setTimeout(() => {
-      const snapshot = { rev, document: store.getSnapshot().document };
+      const snapshot = { rev, document: store.getSnapshot().document, ledger: structuredClone(ledger) };
       saving = saving.then(() => withBoardLock(dir, () => writeBoardFile(dir, snapshot))).catch(error => console.error(`Franklin: could not save the board: ${error.message}`));
     }, 120);
   };
@@ -53,11 +55,13 @@ export async function createBoardHost(options: BoardHostOptions) {
   const broadcast = (event: string, data: unknown) => { for (const tab of tabs.values()) send(tab, event, data); };
   store.onCommit(() => {
     rev++;
-    const document = store.getSnapshot().document;
+    const document = store.getSnapshot().document, changed = record(ledger, previous, document, rev, item => agent.gist(item));
+    previous = document;
     revisions.set(rev, document);
     if (revisions.size > 200) revisions.delete(revisions.keys().next().value!);
     save();
     broadcast("board", { rev, document });
+    for (const watcher of [...watchers]) watcher(changed);
   });
 
   /** The person at the most recently active tab; everyone typing anywhere counts as editing. */
@@ -67,7 +71,8 @@ export async function createBoardHost(options: BoardHostOptions) {
     const lead = present[0].presence!;
     return { ...lead, editing: present.flatMap(tab => tab.presence!.editing ? [tab.presence!.editing] : []) };
   };
-  const agent = createBoardAgent({ store, kinds: whiteboardAgentKinds, media: nodeMedia(dir, options.publicDir), now: options.now, user, show: (ids, select) => broadcast("show", { ids, select }) });
+  const agent = createBoardAgent({ store, kinds: whiteboardAgentKinds, media: nodeMedia(dir, options.publicDir), now: options.now, user,
+    changes: ledgerChanges(ledger, () => rev, { onSeen: save, subscribe: watcher => { watchers.add(watcher); return () => { watchers.delete(watcher); }; } }), show: (ids, select) => broadcast("show", { ids, select }) });
   async function callTool(name: string, args: unknown, by: string) {
     const result = await agent.call(name, args, { agent: by });
     if (result.summary && !result.isError) broadcast("activity", { agent: by, summary: result.summary });
@@ -185,7 +190,7 @@ export async function createBoardHost(options: BoardHostOptions) {
     async announce(url: string) { await mkdir(dir, { recursive: true }); await writeFile(paths.server, `${JSON.stringify({ url, pid: process.pid })}\n`); },
     async close() {
       clearTimeout(timer);
-      await withBoardLock(dir, () => writeBoardFile(dir, { rev, document: store.getSnapshot().document }));
+      await withBoardLock(dir, () => writeBoardFile(dir, { rev, document: store.getSnapshot().document, ledger }));
       await saving;
       for (const tab of tabs.values()) tab.response.end();
       await rm(paths.server, { force: true });
@@ -199,13 +204,35 @@ export type BoardHost = Awaited<ReturnType<typeof createBoardHost>>;
  * 7am, a CLI in a fresh clone). The file is locked for the duration; nobody is watching, so the agent
  * sees no person and there is nothing to show.
  */
-export async function callBoardFile(dir: string, publicDir: string, tool: string, args: unknown, by = "Agent", now?: () => Date) {
+export async function callBoardFile(dir: string, publicDir: string, tool: string, args: unknown, by = "Agent", now?: () => Date): Promise<Omit<AgentResult, "summary">> {
+  // Nobody to wake a waiting agent here: look at the file once a second until something changes.
+  if (tool === "wait_for_changes") {
+    const input = args && typeof args === "object" ? args as Record<string, unknown> : {};
+    const seconds = Math.min(600, Math.max(0, typeof input.seconds === "number" ? input.seconds : 50)), deadline = Date.now() + seconds * 1000;
+    let since = input.since;
+    for (;;) {
+      const result = await callFileOnce(dir, publicDir, tool, { ...input, since, seconds: 0 }, by, now), first = result.content[0];
+      if (result.isError || first?.type !== "text") return result;
+      const head = JSON.parse(first.text);
+      if (head.waited === "changed") return result;
+      if (Date.now() >= deadline) return { content: [{ type: "text", text: JSON.stringify({ ...head, waited: head.waited.replace("in 0 seconds", `in ${seconds} seconds`) }) }] };
+      since = head.since;
+      await new Promise(done => setTimeout(done, 1000));
+    }
+  }
+  return callFileOnce(dir, publicDir, tool, args, by, now);
+}
+/** One tool call under the board's lock: read the file, run the tool, write back what changed. */
+async function callFileOnce(dir: string, publicDir: string, tool: string, args: unknown, by: string, now?: () => Date) {
   return withBoardLock(dir, async () => {
-    const file = await readBoardFile(dir), store = createBoardStore(file.document, { historyLimit: 1 });
-    let changed = false;
+    const file = await readBoardFile(dir), store = createBoardStore(file.document, { historyLimit: 1 }), before = store.getSnapshot().document;
+    let changed = false, looked = false;
     store.onCommit(() => { changed = true; });
-    const result = await createBoardAgent({ store, kinds: whiteboardAgentKinds, media: nodeMedia(dir, publicDir), now }).call(tool, args, { agent: by });
-    if (changed) await writeBoardFile(dir, { rev: file.rev + 1, document: store.getSnapshot().document });
+    const agent = createBoardAgent({ store, kinds: whiteboardAgentKinds, media: nodeMedia(dir, publicDir), now,
+      changes: ledgerChanges(file.ledger, () => file.rev, { onSeen: () => { looked = true; } }) });
+    const result = await agent.call(tool, args, { agent: by });
+    if (changed) record(file.ledger, before, store.getSnapshot().document, file.rev + 1, item => agent.gist(item));
+    if (changed || looked) await writeBoardFile(dir, { rev: file.rev + (changed ? 1 : 0), document: store.getSnapshot().document, ledger: file.ledger });
     return strip(result);
   });
 }

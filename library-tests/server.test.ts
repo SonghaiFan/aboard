@@ -61,10 +61,10 @@ test("MCP over HTTP: initialize, list tools, call them, and every tab hears abou
     const init = await board.mcp({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", clientInfo: { name: "claude-code", version: "1" }, capabilities: {} } });
     const session = init.response.headers.get("mcp-session-id")!;
     assert.equal(init.body.result.protocolVersion, "2025-06-18");
-    assert.match(init.body.result.instructions, /Start every task with read_board/);
+    assert.match(init.body.result.instructions, /Start every task with glance/);
     assert.equal((await board.mcp({ jsonrpc: "2.0", method: "notifications/initialized" }, session)).response.status, 202);
     const list = await board.mcp({ jsonrpc: "2.0", id: 2, method: "tools/list" }, session);
-    assert.deepEqual(list.body.result.tools.map((tool: { name: string }) => tool.name), ["read_board", "read_items", "add_items", "update_items", "arrange_items", "organize_items", "delete_items", "show_items"]);
+    assert.deepEqual(list.body.result.tools.map((tool: { name: string }) => tool.name), ["read_board", "read_items", "add_items", "update_items", "arrange_items", "organize_items", "delete_items", "glance", "wait_for_changes", "show_items"]);
     const seen = await events(board.origin, 3, () => board.mcp({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "add_items", arguments: { items: [{ kind: "note", text: "Jessica: yoga", date: "2026-10-20T16:00" }] } } }, session));
     assert.deepEqual(seen.map(event => event.event), ["board", "board", "activity"]);
     assert.equal(seen[1].data.rev, 1);
@@ -147,5 +147,63 @@ test("without a server, agents edit the board file directly", async () => {
     assert.equal(JSON.parse(await readFile(join(dir, "board.json"), "utf8")).rev, 1);
     await Promise.all([1, 2, 3].map(index => callBoardFile(dir, dir, "add_items", { items: [{ kind: "note", text: `parallel ${index}` }] })));
     assert.equal(JSON.parse(await readFile(join(dir, "board.json"), "utf8")).items.length, 4, "the lock serializes writers");
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test("glance: each reader catches up on what changed since its own last look", async () => {
+  const board = await start();
+  const call = async (tool: string, args: unknown, agent: string) => {
+    const result = await (await board.post("/agent/call", { tool, arguments: args, agent })).json();
+    assert.ok(!result.isError, JSON.stringify(result));
+    return JSON.parse(result.content[0].text);
+  };
+  try {
+    await call("add_items", { items: [{ kind: "note", text: "Groceries" }, { kind: "note", text: "Codex: check the printer" }] }, "Person");
+    const first = await call("glance", {}, "Codex");
+    assert.equal(first.changed.length, 2);
+    assert.match(first.note, /first look/);
+    assert.equal(first.mentioning_you.length, 1, "items that say your name, like a person scanning the board for theirs");
+    assert.match((await call("glance", {}, "Codex")).note, /Nothing has changed/);
+    const printer = first.changed.find((item: any) => /printer/.test(item.text)).id, groceries = first.changed.find((item: any) => item.text === "Groceries").id;
+    await call("update_items", { updates: [{ id: groceries, append: "Eggs" }] }, "Researcher");
+    await call("delete_items", { ids: [printer] }, "Person");
+    const second = await call("glance", {}, "Codex");
+    assert.deepEqual(second.changed.map((item: any) => item.text), ["Groceries\nEggs"]);
+    assert.deepEqual(second.removed, ['note "Codex: check the printer"']);
+    assert.equal((await call("glance", {}, "Researcher")).changed.length, 1, "another reader keeps its own place");
+  } finally { await board.stop(); }
+});
+
+test("wait_for_changes wakes when a tab or another agent changes the board", async () => {
+  const board = await start();
+  const call = (tool: string, args: unknown, agent: string) => board.post("/agent/call", { tool, arguments: args, agent }).then(response => response.json());
+  try {
+    await call("glance", {}, "Waiter");
+    const started = Date.now(), waiting = call("wait_for_changes", { seconds: 20 }, "Waiter");
+    await new Promise(done => setTimeout(done, 150));
+    const current = await (await fetch(`${board.origin}/board`)).json();
+    const note = { id: "from-tab", type: "sticky", x: 0, y: 0, width: 210, height: 170, data: { text: "Waiter: yes, go ahead", color: "#fef3c7" } };
+    await board.post("/board", { base: current.rev, document: { version: 1, items: [...current.document.items, note] } });
+    const woke = JSON.parse((await waiting).content[0].text);
+    assert.equal(woke.waited, "changed");
+    assert.ok(Date.now() - started < 5000);
+    assert.deepEqual(woke.changed.map((item: any) => item.text), ["Waiter: yes, go ahead"]);
+    const quiet = JSON.parse((await call("wait_for_changes", { seconds: 0.3, mentioning: true }, "Waiter")).content[0].text);
+    assert.match(quiet.waited, /Nothing mentioning Waiter changed/);
+  } finally { await board.stop(); }
+});
+
+test("without a server, waiting watches the file", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "franklin-wait-"));
+  try {
+    await callBoardFile(dir, dir, "glance", {}, "Night shift");
+    const waiting = callBoardFile(dir, dir, "wait_for_changes", { seconds: 10 }, "Night shift");
+    await new Promise(done => setTimeout(done, 300));
+    await callBoardFile(dir, dir, "add_items", { items: [{ kind: "note", text: "Back at 9" }] }, "Person");
+    const woke = JSON.parse((await waiting).content[0].text as string);
+    assert.equal(woke.waited, "changed");
+    assert.equal(woke.changed[0].text, "Back at 9");
+    const quiet = JSON.parse((await callBoardFile(dir, dir, "wait_for_changes", { seconds: 1 }, "Night shift")).content[0].text as string);
+    assert.match(quiet.waited, /Nothing changed in 1 seconds/);
   } finally { await rm(dir, { recursive: true, force: true }); }
 });

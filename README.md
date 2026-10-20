@@ -23,7 +23,8 @@ npm install && npm run dev              # http://127.0.0.1:4180
 node scripts/board.mjs read_board       # any agent, any shell
 ```
 
-- **Agents get eight tools** (read, add, update, arrange, organize, delete, show). They reach them through
+- **Any agent on this computer** gets the same ten tools, including `glance` ("what changed since I last
+  looked?" — the board remembers each agent's last look) and `wait_for_changes`. They reach them through
   MCP (`.mcp.json` sets it up for Claude Code; `http://127.0.0.1:4180/mcp` for HTTP clients), plain HTTP
   (`POST /agent/call`), or the CLI, which also works when the server is off.
 - **The skill** in [`.claude/skills/franklin-board`](.claude/skills/franklin-board/SKILL.md) teaches agents

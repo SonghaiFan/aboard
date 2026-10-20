@@ -2,4 +2,4 @@ export { createBoardAgent, type BoardAgent, type BoardAgentOptions, type AgentCa
 export { agentTools, agentInstructions } from "./tools.js";
 export { createRefs, type Refs } from "./refs.js";
 export { findSpace, flow, type Layout, type Side, type Size, type SpaceTarget } from "./space.js";
-export type { AgentContent, AgentField, AgentFields, AgentKind, AgentKinds, AgentResult, AgentTool, AgentUser, BoardAgentMedia } from "./types.js";
+export type { AgentContent, AgentField, AgentFields, AgentKind, AgentKinds, AgentResult, AgentTool, AgentUser, BoardAgentMedia, BoardChanges } from "./types.js";

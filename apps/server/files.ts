@@ -3,6 +3,7 @@ import { mkdir, open, readFile, rename, rm, stat, writeFile } from "node:fs/prom
 import { basename, join, resolve, sep } from "node:path";
 import { validateDocument, type BoardDocument, type BoardRevision } from "@franklin-board/react/core";
 import type { BoardAgentMedia } from "@franklin-board/react/agent";
+import { emptyLedger, parseLedger, type Ledger } from "./ledger.js";
 
 /**
  * The board on disk: `board.json` (a Franklin backup file plus its revision) and `assets/` for pictures,
@@ -11,19 +12,21 @@ import type { BoardAgentMedia } from "@franklin-board/react/agent";
  */
 export const boardPaths = (dir: string) => ({ board: join(dir, "board.json"), assets: join(dir, "assets"), lock: join(dir, "board.lock"), server: join(dir, "server.json") });
 
-export async function readBoardFile(dir: string): Promise<BoardRevision> {
+/** A revision of the board with its memory of change. The file stays a valid Franklin backup. */
+export type BoardFile = BoardRevision & { ledger: Ledger };
+export async function readBoardFile(dir: string): Promise<BoardFile> {
   try {
     const raw = JSON.parse(await readFile(boardPaths(dir).board, "utf8"));
-    return { rev: Number.isInteger(raw?.rev) && raw.rev >= 0 ? raw.rev : 0, document: validateDocument(raw) };
+    return { rev: Number.isInteger(raw?.rev) && raw.rev >= 0 ? raw.rev : 0, document: validateDocument(raw), ledger: parseLedger(raw?.ledger) };
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return { rev: 0, document: { version: 1, items: [] } };
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return { rev: 0, document: { version: 1, items: [] }, ledger: emptyLedger() };
     throw error;
   }
 }
-export async function writeBoardFile(dir: string, { rev, document }: BoardRevision) {
+export async function writeBoardFile(dir: string, { rev, document, ledger }: BoardFile) {
   await mkdir(dir, { recursive: true });
   const path = boardPaths(dir).board, temp = `${path}.${process.pid}.${randomUUID()}.tmp`;
-  await writeFile(temp, `${JSON.stringify({ version: 1, rev, items: document.items }, null, 2)}\n`);
+  await writeFile(temp, `${JSON.stringify({ version: 1, rev, items: document.items, ledger }, null, 2)}\n`);
   await rename(temp, path);
 }
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
