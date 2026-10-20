@@ -6,7 +6,7 @@ import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sameBoardDocument, type BoardDocument, type BoardItem } from "../packages/board/src/core";
-import { callBoardFile, createBoardHost, openBoardClient, scanBoard, sniffImage, writeBoard, type BoardHost } from "../apps/server";
+import { callBoardFile, createBoardHost, openBoardClient, runVerb, scanBoard, sniffImage, writeBoard, type BoardHost } from "../apps/server";
 
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 const GIF = "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
@@ -121,29 +121,55 @@ test("titles rename files; renames and new files made outside Aboard keep or get
   } finally { await rm(join(dir, ".."), { recursive: true, force: true }); }
 });
 
-test("MCP over HTTP: every call is a commit by its agent, and every tab hears about it", async () => {
+test("MCP is for clients without a shell: the files, plus glance, wait and show", async () => {
   const board = await start();
   try {
-    const init = await board.mcp({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", clientInfo: { name: "claude-code", version: "1" }, capabilities: {} } });
+    const init = await board.mcp({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", clientInfo: { name: "claude-desktop", version: "1" }, capabilities: {} } });
     const session = init.response.headers.get("mcp-session-id")!;
-    assert.equal(init.body.result.serverInfo.title, "Aboard");
-    assert.match(init.body.result.instructions, /Start every task with glance/);
-    assert.equal((await board.mcp({ jsonrpc: "2.0", method: "notifications/initialized" }, session)).response.status, 202);
+    assert.match(init.body.result.instructions, /Start with glance/);
     const list = await board.mcp({ jsonrpc: "2.0", id: 2, method: "tools/list" }, session);
-    assert.deepEqual(list.body.result.tools.map((tool: { name: string }) => tool.name), ["read_board", "read_items", "add_items", "update_items", "arrange_items", "organize_items", "delete_items", "glance", "wait_for_changes", "show_items", "move_to_board"]);
-    const seen = await events(board.origin, 3, () => board.mcp({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "add_items", arguments: { items: [{ kind: "note", text: "Jessica: yoga", color: "pink", date: "2026-10-20T16:00" }] } } }, session));
-    assert.deepEqual(seen.map(event => event.event), ["board", "board", "activity"]);
-    assert.deepEqual(seen[2].data, { agent: "Claude Code", summary: "added a note" });
-    const files = (await listing(board.dir)).filter(path => path.endsWith(".md"));
-    assert.deepEqual(files, ["Jessica yoga.md"], "colons never reach file names");
-    assert.equal(await readFile(join(board.dir, "Jessica yoga.md"), "utf8"), "---\ncolor: pink\ndate: 2026-10-20T16:00\n---\nJessica: yoga");
-    assert.equal(git(board.dir, "log", "-1", "--format=%an|%s"), "Claude Code|Claude Code: added a note");
-    const outline = JSON.parse((await board.mcp({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "read_board", arguments: {} } }, session)).body.result.content[0].text);
-    assert.equal(outline.items[0].file, "Jessica yoga.md", "agents can go from a tool result straight to the file");
-    assert.equal(outline.now, "Tuesday 2026-10-20 07:00");
-    assert.equal((await board.mcp({ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "nope" } }, session)).body.error.code, -32602);
+    assert.deepEqual(list.body.result.tools.map((tool: { name: string }) => tool.name), ["read", "write", "glance", "wait", "show"]);
+    const call = async (name: string, args: unknown) => (await board.mcp({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name, arguments: args } }, session)).body.result;
+    const seen = await events(board.origin, 2, () => call("write", { path: "Jessica — yoga.md", content: "---\ncolor: pink\ndate: 2026-10-20T16:00\n---\nJessica — yoga" }));
+    assert.equal(seen[1]?.event, "board", "tabs hear about the new note");
+    assert.ok(seen[1].data.document.items.some((item: any) => item.data.text === "Jessica — yoga"));
+    assert.equal(git(board.dir, "log", "-1", "--format=%an|%s"), "Claude Desktop|Claude Desktop: wrote Jessica — yoga.md");
+    assert.match((await call("read", {})).content[0].text, /Jessica — yoga\.md/);
+    assert.match((await call("read", { path: "Jessica — yoga.md" })).content[0].text, /color: pink/);
+    const look = (await call("glance", {})).content[0].text;
+    assert.match(look, /^Tuesday 2026-10-20 07:00 · home board · rev /);
+    assert.match(look, /Nobody has the board open right now\./);
+    assert.equal((await call("write", { path: "../escape.md", content: "x" })).isError, true);
+    assert.equal((await call("write", { path: "A/B/C.md", content: "x" })).isError, true, "folders don't nest");
+    assert.equal((await board.mcp({ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "add_items" } }, session)).body.error.code, -32602);
     assert.equal((await fetch(`${board.origin}/mcp`)).status, 405);
   } finally { await board.stop(); }
+});
+
+test("the a-board commands: write files, place, commit, and each reader's glance shows what others did", async () => {
+  const dir = await scratch();
+  const io = (by: string) => openBoardClient(dir, dir).io(by);
+  try {
+    assert.match((await runVerb(io("Codex"), "glance")).text, /Nobody has the board open/);
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, "Today.md"), "Today\nSam swimming 17:30");
+    await writeFile(join(dir, "Sam — swimming.md"), "---\ncolor: blue\ndate: 2026-10-21T17:30\n---\nSam — swimming");
+    assert.deepEqual(await runVerb(io("Codex"), "place", { files: ["Sam — swimming.md"], near: "Today.md" }), { ok: true, text: "Placed Sam — swimming.md below Today.md." });
+    assert.deepEqual(await runVerb(io("Codex"), "commit", { message: "Added Sam's swimming" }), { ok: true, text: `Committed ${git(dir, "rev-parse", "--short=7", "HEAD")}.` });
+    assert.deepEqual(git(dir, "log", "--format=%an|%s").split("\n").slice(0, 2), ["Codex|Codex: Added Sam's swimming", "Codex|Codex: arranged a note"], "place commits only the layout; the content keeps its own message");
+    const layout = JSON.parse(await readFile(join(dir, ".aboard/layout.json"), "utf8")), entry = (file: string) => Object.values(layout.items).find((item: any) => item.path === file) as any;
+    assert.ok(entry("Sam — swimming.md").y > entry("Today.md").y && entry("Sam — swimming.md").x === entry("Today.md").x);
+    await writeFile(join(dir, "Codex thanks.md"), "Codex: thanks, Dad drives");
+    await runVerb(io("Researcher"), "commit", { message: "Answered Codex" });
+    const look = (await runVerb(io("Codex"), "glance")).text;
+    assert.match(look, /Changed:\n  Codex thanks\.md\nMentions you: Codex thanks\.md/);
+    assert.doesNotMatch(look, /Today\.md/, "Codex's own notes are not news to Codex");
+    assert.deepEqual(await runVerb(io("Codex"), "tidy", { files: ["Today.md", "Sam — swimming.md", "Codex thanks.md"], layout: "row" }), { ok: true, text: "Lined up 3 items in a row." });
+    assert.equal((await runVerb(io("Codex"), "place", { files: ["Nope.md"], near: "Today.md" })).ok, false);
+    assert.equal((await runVerb(io("Codex"), "show", { files: ["Today.md"] })).ok, false, "nobody is looking");
+    assert.equal((await runVerb(io("Codex"), "commit", { message: "" })).ok, false);
+    assert.equal((await runVerb(io("Codex"), "glance", { files: ["../outside.md"] })).ok, false);
+  } finally { await rm(join(dir, ".."), { recursive: true, force: true }); }
 });
 
 test("tab edits merge with agent changes, land in the files and are committed by the person", async () => {
@@ -306,19 +332,18 @@ test("every A- folder is a board of its own; things move between boards as files
     assert.equal(outline.items.some((item: any) => item.text === "Plan"), false, "an A- folder is not a folder on the home board");
     const demo = await board.body("read_board", { board: "A-demo" });
     assert.deepEqual(demo.items.map((item: any) => [item.kind, item.title, item.file]), [["document", "Plan", "A-demo/Plan.md"]]);
-    await board.body("glance", { board: "A-demo" }, "Codex");
-    await board.body("glance", {}, "Codex");
+    for (const reader of ["Codex", "Researcher"]) { await board.body("glance", { board: "A-demo" }, reader); await board.body("glance", {}, reader); }
     // Move the folder (with its note) and the loose note from home to A-demo.
     const ids = home.added.filter((item: any) => !item.in).map((item: any) => item.id);
-    assert.deepEqual(await board.body("move_to_board", { ids, to: "A-demo" }, "Codex"), { moved: 3, to: "A-demo" });
+    assert.deepEqual(await (await board.post("/board/move", { ids, to: "A-demo" })).json(), { moved: 3, to: "A-demo" });
     assert.deepEqual((await listing(board.dir)).filter(path => path.endsWith(".md")), ["A-demo/Loose idea.md", "A-demo/Plan.md", "A-demo/Trip/Tickets.md"]);
-    assert.equal(git(board.dir, "log", "-1", "--format=%an|%s"), "Codex|Codex: moved 3 items from home to A-demo");
+    assert.match(git(board.dir, "log", "-1", "--format=%s"), /: moved 3 items from home to A-demo$/);
     const after = await board.body("read_board", { board: "A-demo" });
     assert.deepEqual(after.items.map((item: any) => item.id).sort(), [...ids, home.added.find((item: any) => item.in).id, demo.items[0].id].sort(), "ids travel with the files");
-    const seen = await board.body("glance", { board: "A-demo" }, "Codex");
-    assert.deepEqual(seen.changed.map((item: any) => item.file).sort(), ["A-demo/Loose idea.md", "A-demo/Trip", "A-demo/Trip/Tickets.md"].filter(file => seen.changed.some((item: any) => item.file === file)));
-    assert.ok(seen.changed.length >= 2);
-    assert.equal((await board.body("glance", {}, "Codex")).elsewhere?.["A-demo"] > 0, true, "a glance at home mentions the other boards that changed");
+    // The person's move is news to every agent, here and from home.
+    const seen = await board.body("glance", { board: "A-demo" }, "Researcher");
+    assert.ok(seen.changed.some((item: any) => item.file === "A-demo/Loose idea.md") && seen.changed.some((item: any) => item.file === "A-demo/Trip/Tickets.md"));
+    assert.equal((await board.body("glance", {}, "Researcher")).elsewhere?.["A-demo"] > 0, true, "a glance at home mentions the other boards that changed");
     // The person moves one back from the browser.
     const tickets = after.items.find((item: any) => item.text === "Tickets").id;
     const back = await board.post("/board/move?board=A-demo", { ids: [tickets], to: "home" });
@@ -334,16 +359,14 @@ test("every A- folder is a board of its own; things move between boards as files
   } finally { await board.stop(); }
 });
 
-test("without a server, boards and moves work on the folder too", async () => {
+test("without a server, boards work on the folder too, and mv moves a note to another board", async () => {
   const dir = await scratch();
   try {
     await callBoardFile(dir, dir, "add_items", { items: [{ kind: "note", text: "Pack the tent" }] }, "Morning routine");
     await mkdir(join(dir, "A-camping"));
-    const id = JSON.parse((await callBoardFile(dir, dir, "read_board", {})).content[0].text as string).items[0].id;
-    const moved = await callBoardFile(dir, dir, "move_to_board", { ids: [id], to: "A-camping" }, "Morning routine");
-    assert.ok(!moved.isError, JSON.stringify(moved));
-    assert.deepEqual((await listing(dir)).filter(path => path.endsWith(".md")), ["A-camping/Pack the tent.md"]);
+    await rename(join(dir, "Pack the tent.md"), join(dir, "A-camping", "Pack the tent.md"));
     const camping = JSON.parse((await callBoardFile(dir, dir, "read_board", { board: "A-camping" })).content[0].text as string);
-    assert.equal(camping.items[0].id, id);
+    assert.deepEqual(camping.items.map((item: any) => item.file), ["A-camping/Pack the tent.md"]);
+    assert.equal(JSON.parse((await callBoardFile(dir, dir, "read_board", {})).content[0].text as string).items.length, 0);
   } finally { await rm(join(dir, ".."), { recursive: true, force: true }); }
 });

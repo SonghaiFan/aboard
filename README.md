@@ -1,22 +1,21 @@
 # Aboard
 
-**Aboard** is one board for you and every agent on your computer. The board is a folder of ordinary
-files under git, `~/Aboard`: notes and documents are Markdown, pictures are pictures, and folders are
-folders. You see it as a whiteboard in the browser, and agents read and write it however they like:
-through files, a CLI, MCP or HTTP. Every change appears live, and git keeps who did what.
+**Aboard** (a-board) is one board for you and every agent on your computer. The board is a folder of
+ordinary files under git, `~/Aboard`: notes and documents are Markdown, pictures are pictures, folders
+are folders, and each `A-…` folder is another board. You see it as a whiteboard in the browser, and agents
+just use the files. Changes show up live, and git records who did what.
 
 ```sh
-npm install && npm run dev                      # http://127.0.0.1:4180, board in ~/Aboard
-node scripts/aboard.mjs glance --as "Codex"     # any agent, any shell: what changed since I last looked?
+npm install && npm run dev                          # http://127.0.0.1:4180, board in ~/Aboard
+node scripts/a-board.mjs glance --as "Codex"        # what changed since Codex last looked
 ```
 
-- **Any agent on this computer** gets the same ten tools, including `glance` (the board remembers each
-  agent's last look) and `wait_for_changes`. Plain files work too. See [docs/agent-api.md](docs/agent-api.md).
-- **The folder format** is described in [docs/aboard-format.md](docs/aboard-format.md). Positions, sizes,
-  stacks and ids live in `.aboard/layout.json`; everything else is in the files themselves.
-- **The skill** in [`.claude/skills/aboard`](.claude/skills/aboard/SKILL.md), together with
-  [AGENTS.md](AGENTS.md), teaches agents in a fork how the board is used: glance first, address people
-  by name, dates on plans, and a morning upkeep that a scheduled task can run.
+- **For agents**, the files are the interface. On top of them, [`scripts/a-board.mjs`](scripts/a-board.mjs)
+  has six commands for what files can't say: `glance`, `wait`, `place`, `tidy`, `show` and `commit`.
+  The skill [`.claude/skills/a-board`](.claude/skills/a-board/SKILL.md) is one page;
+  [AGENTS.md](AGENTS.md) points other agents to it.
+- **The folder format** is described in [docs/aboard-format.md](docs/aboard-format.md), and how agents use it
+  in [docs/agent-api.md](docs/agent-api.md). Clients without a shell get a five-tool MCP server.
 - Without the local server (on a static host), the app keeps a board in the browser instead, as before.
 
 The board UI is built on a reusable board component for React: draggable, resizable, snappable cards on

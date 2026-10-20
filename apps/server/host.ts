@@ -9,25 +9,17 @@ import { instructions as baseInstructions, tools as baseTools, whiteboardAgentKi
 import { noteColor } from "../playground/whiteboard-palette.js";
 import { BOARD, boardPaths, imageBytes, localFile, nodeMedia, storeIncoming, withBoardLock } from "./files.js";
 import { fileText, writeBoard, type BoardState, type Layout } from "./folder.js";
-import { boardsChanged, changesBetween, commit, dirty, ensureRepo, fileAt, head, known, markSeen, personName, seenBy } from "./git.js";
+import { LAYOUT, boardsChanged, changesBetween, commit, dirty, ensureRepo, fileAt, head, known, markSeen, personName, seenBy } from "./git.js";
 import { createMcpDispatcher, type McpSession } from "./mcp.js";
+import { mcpCall, mcpInstructions, mcpTools, runVerb, type VerbIO } from "./verbs.js";
 import { boardName, listBoards, moveAcross, resolveBoard, settle as settleBoard } from "./boards.js";
 
-export const SERVER_INFO = { name: "aboard", title: "Aboard", version: "0.3.0" };
+export const SERVER_INFO = { name: "a-board", title: "a-board", version: "0.4.0" };
 const OUTSIDE = "Outside Aboard";
-const BOARD_ARG = { type: "string", description: 'Which board: "home" (the default, the root of ~/Aboard) or an "A-…" board such as "A-demo". read_board and glance list the boards.' };
-/** Every tool works on a board; move_to_board moves things between boards. */
-export const tools: AgentTool[] = [
-  ...baseTools.map(tool => ({ ...tool, inputSchema: { ...tool.inputSchema, properties: { board: BOARD_ARG, ...(tool.inputSchema.properties as Record<string, unknown>) } } })),
-  { name: "move_to_board", title: "Move to another board",
-    description: "Move items (a folder with its contents) from one board to another. They keep their ids and land in free space on the other board.",
-    inputSchema: { type: "object", additionalProperties: false, required: ["ids", "to"], properties: { board: { ...BOARD_ARG, description: 'The board they are on now: "home" (the default) or "A-…".' },
-      ids: { type: "array", items: { type: "string" }, minItems: 1, description: "Items to move, by id from read_board." }, to: { type: "string", description: 'The board to move them to: "home" or "A-…".' } } },
-    annotations: { title: "Move to another board", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } },
-];
-export const instructions = `${baseInstructions}
-
-Boards: ~/Aboard holds several boards: the home board at its root, and one for every "A-…" folder in it. Every tool takes board ("home" by default); move_to_board moves things between boards.`;
+const BOARD_ARG = { type: "string", description: 'Which board: "home" (the default, the root of ~/Aboard) or an "A-…" board such as "A-demo".' };
+/** The engine's tools, each taking `board`: what the a-board commands call underneath (/agent/call). */
+export const tools: AgentTool[] = baseTools.map(tool => ({ ...tool, inputSchema: { ...tool.inputSchema, properties: { board: BOARD_ARG, ...(tool.inputSchema.properties as Record<string, unknown>) } } }));
+export const instructions = baseInstructions;
 
 type Presence = { view: Bounds | null; selection: string[]; open: string | null; folder: string | null; editing: string | null };
 type Tab = { id: string; response: ServerResponse; presence: Presence | null; active: number };
@@ -41,7 +33,7 @@ const fail = (message: string, status = 400): never => { throw Object.assign(new
  * empty; changes made by hand or by other tools committed as "Outside Aboard". Call holding the board lock.
  * True when the board is brand new (nothing on it yet).
  */
-async function prepareRoot(root: string, publicDir: string, legacy?: string) {
+async function prepareRoot(root: string, publicDir: string, legacy?: string, commitOutside = true) {
   await ensureRepo(root);
   let home = await settle(root, "");
   if (!home.document.items.length && !(await listBoards(root)).length && legacy) {
@@ -53,18 +45,19 @@ async function prepareRoot(root: string, publicDir: string, legacy?: string) {
       await commit(root, await personName(root), "Bring over the Franklin board");
     }
   }
-  if (await dirty(root)) await commit(root, OUTSIDE, "Changes made outside Aboard");
+  // The server takes over loose changes as "Outside Aboard"; one-off calls leave them for whoever commits.
+  if (commitOutside && await dirty(root)) await commit(root, OUTSIDE, "Changes made outside Aboard");
   return !home.document.items.length && !(await listBoards(root)).length;
 }
 /** A board read from its files (new files placed); renames outside Aboard are recognized against git. */
 const settle = (root: string, which: string, remember?: (path: string) => Promise<string | null>) => settleBoard(root, which, remember ?? (path => fileAt(root, "HEAD", joinPath(which, path))));
 /** Git as one board's memory of change: revisions are commits, each reader's place is a ref per board. */
 function gitChanges(root: string, which: string, layout: () => Layout, flush: () => Promise<void>, subscribe?: (listener: (changed: string[]) => void) => () => void): BoardChanges {
-  const since = async (from: string) => {
+  const since = async (from: string, reader?: string) => {
     if (!await known(root, from)) throw new Error(`"${from}" is not a revision of this board; leave since out to compare with your last look.`);
-    const { changed, removed } = await changesBetween(root, from, "HEAD", which), ids = new Map(Object.entries(layout().items).map(([id, entry]) => [entry.path, id]));
-    const elsewhere = Object.fromEntries(Object.entries(await boardsChanged(root, from, "HEAD")).filter(([name]) => name !== which));
-    if (which) { const home = (await changesBetween(root, from, "HEAD", "")); if (home.changed.length + home.removed.length) elsewhere.home = home.changed.length + home.removed.length; }
+    const { changed, removed } = await changesBetween(root, from, "HEAD", which, reader), ids = new Map(Object.entries(layout().items).map(([id, entry]) => [entry.path, id]));
+    const elsewhere = Object.fromEntries(Object.entries(await boardsChanged(root, from, "HEAD", reader)).filter(([name]) => name !== which));
+    if (which) { const home = (await changesBetween(root, from, "HEAD", "", reader)); if (home.changed.length + home.removed.length) elsewhere.home = home.changed.length + home.removed.length; }
     return { changed: changed.map(path => ids.get(path)).filter((id): id is string => !!id), removed, elsewhere };
   };
   return {
@@ -95,7 +88,7 @@ const argsOf = (args: unknown) => args && typeof args === "object" && !Array.isA
  * server-sent events; agents call tools over HTTP or MCP. The folder is written a moment after each change
  * and committed by whoever made it; edits made to the files by anything else are read back and merged in.
  * Routes take ?board=: /board (sync), /board/events, /board/presence, /board/move; and /board/assets
- * (uploads), /board/files, /agent, /agent/tools, /agent/call, /mcp.
+ * (uploads), /board/files, /agent, /agent/call, /agent/commit, /mcp.
  */
 export async function createBoardHost(options: BoardHostOptions) {
   const { dir: root, publicDir } = options, bytes = imageBytes(root, publicDir, options.legacy);
@@ -109,10 +102,14 @@ export async function createBoardHost(options: BoardHostOptions) {
   // Uncommitted edits, by whom: committed together when people pause, or before an agent's turn.
   const authors = new Set<string>();
   let commitTimer: ReturnType<typeof setTimeout> | undefined;
-  const later = (who: string) => { authors.add(who); clearTimeout(commitTimer); commitTimer = setTimeout(() => void flush(), 20_000); };
+  // The person's edits are committed after 20 quiet seconds; loose file changes wait 2 minutes, so the
+  // agent that made them can commit them under its own name first.
+  const later = (who: string) => { authors.add(who); clearTimeout(commitTimer); commitTimer = setTimeout(() => void flush(), authors.has(OUTSIDE) ? 120_000 : 20_000); };
   const opening = new Map<string, Promise<Live>>(), ready = new Map<string, Live>(), sessions = new Map<string, McpSession>();
-  async function flush() {
+  /** Write what's pending and commit it, by whoever made it. `personOnly`: leave loose file changes for their author. */
+  async function flush(personOnly = false) {
     for (const live of ready.values()) await live.flushWrite();
+    if (personOnly && authors.has(OUTSIDE)) return;
     clearTimeout(commitTimer);
     if (!authors.size) return;
     const names = [...authors]; authors.clear();
@@ -239,27 +236,42 @@ export async function createBoardHost(options: BoardHostOptions) {
     for (const each of [board, other]) each.broadcast("activity", { agent: by, summary });
     return { moved: result.moved.length, to: boardName(target) };
   }
+  /** Commit everything pending on the board, signed by `by`: an agent's "commit" after editing files. */
+  async function commitAs(by: string, message: string) {
+    for (const live of ready.values()) { await live.rescan(); await live.flushWrite(); }
+    authors.clear(); clearTimeout(commitTimer);
+    for (const name of await listBoards(root)) if (!ready.has(name)) await queue(() => settle(root, name));
+    const made = await queue(() => commit(root, by, message));
+    if (made) for (const live of ready.values()) live.broadcast("activity", { agent: by, summary: "committed changes" });
+    return made;
+  }
   async function callTool(name: string, args: unknown, by: string): Promise<Omit<AgentResult, "summary">> {
     const input = argsOf(args);
     let which: string;
     try { which = await resolveBoard(root, input.board); } catch (error) { return { content: [{ type: "text", text: (error as Error).message }], isError: true }; }
     delete input.board;
     const board = await open(which);
-    await flush();
-    if (name === "move_to_board") {
-      try { return { content: [{ type: "text", text: JSON.stringify(await moveBetween(board, input.ids, input.to, by)) }] }; }
-      catch (error) { return { content: [{ type: "text", text: (error as Error).message }], isError: true }; }
-    }
+    // Files written a moment ago (by this agent, with a shell) are on the board before it acts.
+    await board.rescan();
+    // The person's browser edits are theirs; files changed by hand may be this agent's own, for its commit.
+    await flush(true);
     const result = await board.agent.call(name, input, { agent: by });
     if (result.summary && !result.isError) {
       await board.flushWrite();
-      authors.clear(); clearTimeout(commitTimer);
-      await queue(() => commit(root, by, `${by}: ${result.summary}${which ? ` in ${which}` : ""}`));
+      // Moving things around commits only the layout; content waits for its author's own commit.
+      const layoutOnly = name === "arrange_items";
+      if (!layoutOnly) { authors.clear(); clearTimeout(commitTimer); }
+      await queue(() => commit(root, by, `${by}: ${result.summary}${which ? ` in ${which}` : ""}`, false, layoutOnly ? LAYOUT : undefined));
       board.broadcast("activity", { agent: by, summary: result.summary });
     }
     return strip(result);
   }
-  const mcp = createMcpDispatcher({ info: SERVER_INFO, instructions, tools, callTool });
+  // MCP is for clients without a shell: the files, plus glance, wait and show.
+  const ioFor = (by: string): VerbIO => ({ root, call: (tool, args) => callTool(tool, args, by), commit: message => commitAs(by, `${by}: ${message}`) });
+  const mcp = createMcpDispatcher({ info: SERVER_INFO, instructions: mcpInstructions, tools: mcpTools, callTool: async (name, args, by) => {
+    const { verb, args: input } = mcpCall(name, argsOf(args)), answer = await runVerb(ioFor(by), verb, input);
+    return { content: [{ type: "text", text: answer.text }], ...(answer.ok ? {} : { isError: true }) };
+  } });
 
   // Only this app, and local tools that send no Origin, may drive the board; nothing a web page can forge.
   const hosts = new Set(options.origins.map(origin => new URL(origin).host));
@@ -332,8 +344,11 @@ export async function createBoardHost(options: BoardHostOptions) {
         response.writeHead(200, { "Content-Type": type, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" }).end(method === "HEAD" ? undefined : bytes);
       } else if (path === "/agent" && method === "GET") {
         reply(response, 200, { name: SERVER_INFO.title, folder: root, boards: ["home", ...boardList], items: home.store.getSnapshot().document.items.length,
-          api: { tools: "GET /agent/tools", call: "POST /agent/call {\"tool\": \"glance\", \"arguments\": {\"board\": \"home\"}, \"agent\": \"Your name\"}", mcp: "POST /mcp (Streamable HTTP)" } });
-      } else if (path === "/agent/tools" && method === "GET") reply(response, 200, { instructions, tools });
+          use: "The files in the folder are the board. Commands: node scripts/a-board.mjs --help. MCP (for clients without a shell): POST /mcp." });
+      } else if (path === "/agent/commit" && method === "POST") {
+        const input = await json(request, 1 << 16), by = text(input?.agent, 60) ?? "Agent", message = text(input?.message, 2000) ?? fail("Send { message, agent }.");
+        reply(response, 200, { commit: await commitAs(by, message!) });
+      }
       else if (path === "/agent/call" && method === "POST") {
         const input = await json(request);
         const name = text(input?.tool, 64), by = text(input?.agent, 60) ?? "Agent";
@@ -364,6 +379,7 @@ export async function createBoardHost(options: BoardHostOptions) {
   return {
     handle,
     callTool,
+    commitAs,
     /** Announce this server so agents' CLI calls go through it instead of the folder. */
     async announce(url: string) { await mkdir(boardPaths(root).own, { recursive: true }); await writeFile(boardPaths(root).server, `${JSON.stringify({ url, pid: process.pid })}\n`); },
     async close() {
@@ -415,7 +431,8 @@ export async function callBoardFile(dir: string, publicDir: string, tool: string
 }
 async function callOnce(root: string, publicDir: string, tool: string, args: unknown, by: string, options: { now?: () => Date; legacy?: string }): Promise<Omit<AgentResult, "summary">> {
   return withBoardLock(root, async () => {
-    await prepareRoot(root, publicDir, options.legacy);
+    // Someone looking or waiting has finished their own edits: loose changes are someone else's.
+    await prepareRoot(root, publicDir, options.legacy, tool === "glance" || tool === "wait_for_changes");
     const input = argsOf(args), boards = await listBoards(root);
     let which: string;
     try { which = await resolveBoard(root, input.board); } catch (error) { return { content: [{ type: "text" as const, text: (error as Error).message }], isError: true }; }
@@ -425,19 +442,21 @@ async function callOnce(root: string, publicDir: string, tool: string, args: unk
     let changed = false;
     store.onCommit(() => { changed = true; });
     const agent = engine(store, root, which, publicDir, () => state, gitChanges(root, which, () => state.layout, async () => {}), () => boards, { now: options.now });
-    if (tool === "move_to_board") {
-      try {
-        const to = await resolveBoard(root, input.to), result = await moveAcross(root, which, agent.resolve(input.ids), to);
-        await commit(root, by, `${by}: moved ${result.moved.length === 1 ? "an item" : `${result.moved.length} items`} from ${boardName(which)} to ${boardName(to)}`);
-        return { content: [{ type: "text" as const, text: JSON.stringify({ moved: result.moved.length, to: boardName(to) }) }] };
-      } catch (error) { return { content: [{ type: "text" as const, text: (error as Error).message }], isError: true }; }
-    }
     const result = await agent.call(tool, input, { agent: by });
     if (changed) {
       state = await writeBoard({ root, board: which }, state, JSON.parse(JSON.stringify(store.getSnapshot().document)), imageBytes(root, publicDir, options.legacy));
-      await commit(root, by, `${by}: ${result.summary ?? "changed the board"}${which ? ` in ${which}` : ""}`);
+      await commit(root, by, `${by}: ${result.summary ?? "changed the board"}${which ? ` in ${which}` : ""}`, false, tool === "arrange_items" ? LAYOUT : undefined);
     }
     return strip(result);
+  });
+}
+
+/** Commit everything on the folder, signed by `by`, when no server is running. New files are placed first. */
+export async function commitFolder(root: string, publicDir: string, by: string, message: string, legacy?: string) {
+  return withBoardLock(root, async () => {
+    await prepareRoot(root, publicDir, legacy, false);
+    for (const name of await listBoards(root)) await settle(root, name);
+    return commit(root, by, message);
   });
 }
 
@@ -460,6 +479,17 @@ export function openBoardClient(dir: string, publicDir: string, legacy?: string)
       const response = await fetch(`${url}/agent/call`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tool, arguments: args, agent: by }) });
       const body = await response.json().catch(() => ({ error: `The board server answered ${response.status}.` }));
       return response.ok ? body : { content: [{ type: "text", text: body.error ?? `The board server answered ${response.status}.` }], isError: true };
+    },
+    /** The a-board commands' view of the board, signed by `by`. */
+    io(by = "Agent"): VerbIO { return { root: dir, call: (tool, args) => this.call(tool, args, by), commit: message => this.commit(`${by}: ${message}`, by) }; },
+    /** Commit everything pending, signed by `by`. Returns the commit, or null when there was nothing to commit. */
+    async commit(message: string, by = "Agent"): Promise<string | null> {
+      const url = await server();
+      if (!url) return commitFolder(dir, publicDir, by, message, legacy);
+      const response = await fetch(`${url}/agent/commit`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message, agent: by }) });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error ?? `The board server answered ${response.status}.`);
+      return body.commit ?? null;
     },
   };
 }

@@ -60,8 +60,8 @@ export interface AgentTool {
 export interface BoardChanges {
   /** The current revision, and the revision `reader` last looked at (null: never). Revisions are opaque names, such as commits. */
   cursor(reader: string): Promise<{ rev: string; seen: string | null }>;
-  /** Ids of items added or changed after revision `since`, and one-line notes on items removed after it. Throws for an unknown revision. */
-  since(since: string): Promise<{ changed: string[]; removed: string[]; elsewhere?: Record<string, number> }>;
+  /** Ids of items added or changed after revision `since` (by others than `reader`), and one-line notes on items removed after it. Throws for an unknown revision. */
+  since(since: string, reader?: string): Promise<{ changed: string[]; removed: string[]; elsewhere?: Record<string, number> }>;
   /** Remember that `reader` has now seen revision `rev`. */
   seen(reader: string, rev: string): Promise<void>;
   /** True as soon as a change after `since` passes `test` (given the changed ids); false after `seconds`. */

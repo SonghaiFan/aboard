@@ -87,6 +87,9 @@ export function createBoardAgent(options: BoardAgentOptions) {
       if (typeof input !== "string" || !input) return fail(`${what} must be an item id from read_board.`);
       const found = refs.resolve(input);
       if ("id" in found) return found.id;
+      // A host that keeps items as files also knows them by path.
+      const file = options.locate && document.items.find(item => options.locate!(item.id) === (input as string).replace(/^\.\//, "").replace(/\/$/, ""));
+      if (file) return file.id;
       return fail(found.error === "ambiguous" ? `"${input}" matches several items (${found.matches.map(refs.ref).join(", ")}); use the longer id.`
         : `Nothing on the board has the id "${input}". It may have been deleted; call read_board for current ids.`);
     };
@@ -141,7 +144,7 @@ export function createBoardAgent(options: BoardAgentOptions) {
   const person = (look: Look) => {
     const user = look.user;
     if (!user) return "Nobody has the board open right now.";
-    const ref = (id: string | null) => id && look.byId.has(id) ? look.refs.ref(id) : undefined;
+    const ref = (id: string | null) => id && look.byId.has(id) ? options.locate?.(id) ?? look.refs.ref(id) : undefined;
     const round = (view: Bounds) => ({ x: Math.round(view.x), y: Math.round(view.y), width: Math.round(view.width), height: Math.round(view.height) });
     return Object.fromEntries(Object.entries({ view: user.view ? round(user.view) : undefined, selection: user.selection.map(ref).filter(Boolean),
       open: ref(user.open), folder: ref(user.folder), editing: user.editing.map(ref).filter(Boolean) }).filter(([, value]) => value !== undefined && !(Array.isArray(value) && !value.length)));
@@ -153,7 +156,7 @@ export function createBoardAgent(options: BoardAgentOptions) {
   const revision = (value: unknown) => value === undefined || value === null || value === "" ? undefined : typeof value === "string" ? value.trim() : fail("since must be a revision (the rev from glance).");
   /** What changed after `since` (null: everything), for `name`; it then counts as seen. */
   const catchUp = async (changes: BoardChanges, name: string, since: string | null, waited?: string) => {
-    const { rev } = await changes.cursor(name), { changed, removed, elsewhere } = since === null ? { changed: [] as string[], removed: [] as string[], elsewhere: undefined } : await changes.since(since);
+    const { rev } = await changes.cursor(name), { changed, removed, elsewhere } = since === null ? { changed: [] as string[], removed: [] as string[], elsewhere: undefined } : await changes.since(since, name);
     const look_ = look(), fresh = since === null ? look_.document.items : look_.document.items.filter(item => changed.includes(item.id));
     const ordered = readingOrder(look_, fresh), shown = ordered.slice(0, 200);
     const yours = name === "Agent" ? [] : readingOrder(look_, look_.document.items.filter(item => mentions(look_, item, name)));
@@ -165,7 +168,7 @@ export function createBoardAgent(options: BoardAgentOptions) {
       user: person(look_),
       removed: removed.length ? removed : undefined,
       elsewhere: elsewhere && Object.keys(elsewhere).length ? elsewhere : undefined,
-      mentioning_you: yours.length ? yours.map(item => look_.refs.ref(item.id)) : undefined,
+      mentioning_you: yours.length ? yours.map(item => options.locate?.(item.id) ?? look_.refs.ref(item.id)) : undefined,
       unchanged: since !== null ? `${look_.document.items.length - fresh.length} items are as you last saw them; read_board shows everything.` : undefined,
       more: ordered.length > shown.length ? `${ordered.length - shown.length} more changed items are not listed; read_board shows everything.` : undefined,
     }, "changed", shown.map(item => describe(look_, item, "outline"))));
