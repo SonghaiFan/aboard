@@ -17,7 +17,7 @@
 .wb-top > * { pointer-events: auto; }
 .wb-brand { display: inline-flex; align-items: center; gap: 8px; padding: 2px 4px; border-radius: 8px; text-decoration: none; color: var(--board-ink); cursor: pointer; user-select: none; }
 .wb-brand:focus-visible { outline: 1.5px solid var(--board-ink); outline-offset: 3px; }
-.wb-logo { display: block; width: 28px; height: 28px; flex-shrink: 0; background: url(/assets/franklin.svg) center / contain no-repeat; filter: drop-shadow(0 1px 2px rgba(27, 29, 31, .08)); transition: transform .18s ease, filter .18s ease; }
+.wb-logo { display: block; width: 28px; height: 28px; flex-shrink: 0; background: url(/assets/aboard-relief.svg) center / contain no-repeat; filter: drop-shadow(0 1px 2px rgba(27, 29, 31, .08)); transition: transform .18s ease, filter .18s ease; }
 .wb-brand:hover .wb-logo { transform: translateY(-1px) scale(1.02); filter: drop-shadow(0 3px 6px rgba(27, 29, 31, .14)); }
 .wb-signature { display: block; width: 72px; height: 22px; background: var(--board-ink); -webkit-mask: url(/assets/franklin-signature.svg) left center / contain no-repeat; mask: url(/assets/franklin-signature.svg) left center / contain no-repeat; transition: opacity .15s ease; }
 .wb-brand:hover .wb-signature { opacity: .75; }
