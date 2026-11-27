@@ -1,6 +1,6 @@
-# Franklin Board
+# Aboard
 
-**Franklin** is a free, no-sign-in online whiteboard (`npm run dev`, then open the page): sticky notes, documents, folders and images on an infinite canvas, saved in your browser, with JSON backup and restore. The component library behind it is below; the original component showcase lives at `/#library`.
+**Aboard** is a free, no-sign-in online whiteboard (`npm run dev`, then open the page): sticky notes, documents, folders and images on an infinite canvas, saved in your browser, with JSON backup and restore. The component library behind it is below; the original component showcase lives at `/#library`.
 
 A reusable board component for React: draggable, resizable, snappable cards on an
 infinite canvas, with Folder/Stack containers, rich text, image preview, camera
