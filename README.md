@@ -33,17 +33,9 @@ docs/             architecture and behaviour notes
 scripts/          library build and playground server
 ```
 
-## Legacy mock
+## Acknowledgments
 
-The original vanilla-JS Spatial reconstruction (canvas app, reverse-engineering
-research, parity tests) was removed from the tree. It is preserved in git:
-
-```sh
-git show archive/legacy-spatial-mock:README.md
-git worktree add ../franklin-board-legacy archive/legacy-spatial-mock
-```
-
-Docs that say "legacy" refer to that archived mock.
+Aboard takes inspiration from Spatial.
 
 ---
 
