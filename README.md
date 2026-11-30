@@ -1,50 +1,69 @@
 <h1 align="center">Aboard</h1>
 
-<p align="center"><b>A free, no-sign-in online whiteboard and reusable React infinite-canvas board component.</b></p>
+<p align="center"><b>Local-first React infinite-canvas whiteboard app and reusable <code>@franklin-board/react</code> library.</b></p>
 
-<p align="center">免费、免登录的在线白板，以及可复用的 React 无限画布白板组件。</p>
+<p align="center">本地优先的 React 无限画布白板应用，以及可复用的 <code>@franklin-board/react</code> 组件库。</p>
 
-**Aboard** is a free, no-sign-in online whiteboard (`npm run dev`, then open the page): sticky notes, documents, folders and images on an infinite canvas, saved in your browser, with JSON backup and restore. The component library behind it is below; the original component showcase lives at `/#library`.
+<p align="center"><a href="packages/board/README.md">Package Docs / 组件包文档</a> · <a href="docs/react-library-foundation.md">Architecture Docs / 设计文档</a> · <a href="https://github.com/SonghaiFan/aboard/issues">Issues</a></p>
 
-**Aboard** 是一款免费、无需登录的在线白板（运行 `npm run dev` 后打开页面即可使用）：在无限画布上放置便签、文档、文件夹与图片，数据保存在浏览器本地，并支持 JSON 备份与恢复。其底层组件库说明见下文，原始组件演示位于 `/#library`。
+Aboard is a free, no-sign-in local whiteboard (sticky notes, Lexical rich-text documents, folders, stacks, and images with browser persistence and JSON backup/restore) built on the reusable `@franklin-board/react` infinite-canvas component library. It also exposes standalone primitives (`ExpandableCard`, `CardStack`, `ImageStack`, `CardFolder`; see [docs/react-library-standalone.md](docs/react-library-standalone.md)) and takes inspiration from Spatial.
 
-A reusable board component for React: draggable, resizable, snappable cards on an infinite canvas, with Folder/Stack containers, rich text, image preview, camera controls, spring motion and undo/redo.
+Aboard 是一款免登录、本地存储的无限画布白板（支持便签、Lexical 富文本文档、文件夹、堆叠与图片，并支持 JSON 备份恢复），底层基于可复用的 `@franklin-board/react` 组件库。仓库同时提供独立可用的组件（`ExpandableCard`、`CardStack`、`ImageStack`、`CardFolder`，见 [docs/react-library-standalone.md](docs/react-library-standalone.md)），灵感源自 Spatial。
 
-底层是一个面向 React 的可复用画板组件：支持在无限画布上拖拽、缩放与对齐吸附卡片，内置文件夹/堆叠容器、富文本编辑、图片预览、视角控制、弹簧动效以及撤销/重做。
+## Quick Start / 本地运行
 
-- Package: [`packages/board`](packages/board/README.md) (`@franklin-board/react`)<br>组件包：[`packages/board`](packages/board/README.md)（`@franklin-board/react`）
-- Playground: [`apps/playground`](apps/playground)<br>演示环境：[`apps/playground`](apps/playground)
-- Standalone components (no board): [ExpandableCard, CardStack, ImageStack, CardFolder](docs/react-library-standalone.md)<br>独立组件（无需画板）：[ExpandableCard、CardStack、ImageStack、CardFolder](docs/react-library-standalone.md)
-- Design notes: [`docs/`](docs/react-library-foundation.md)<br>设计说明：[`docs/`](docs/react-library-foundation.md)
+Prerequisites: Node.js and npm.
 
-## Develop / 本地开发
+前置环境：Node.js 与 npm。
 
-```sh
+```bash
+git clone https://github.com/SonghaiFan/aboard.git
+cd aboard
 npm install
-npm run dev        # build library + playground, serve http://127.0.0.1:4180
-npm run typecheck  # library and playground TypeScript
-npm test           # build, then run the core tests
+npm run dev
 ```
 
-`library-tests/browser-smoke.scenario.js` is the browser scenario (Playwright CLI); see [validation notes](docs/react-library-validation.md).
+`npm run dev` builds `@franklin-board/react` and the playground, then serves the whiteboard at `http://127.0.0.1:4180` (component library showcase at `/#library`).
 
-`library-tests/browser-smoke.scenario.js` 是浏览器冒烟测试脚本（基于 Playwright CLI），详见[验证说明](docs/react-library-validation.md)。
+`npm run dev` 会构建 `@franklin-board/react` 与演示应用，并在 `http://127.0.0.1:4180` 启动白板服务（原始组件库演示位于 `/#library`）。
 
-## Layout / 目录结构
+## Architecture & Structure / 技术栈与目录结构
 
+- **Stack**: React 19, TypeScript, Lexical 0.48 (`@lexical/*` rich text), esbuild, Node.js built-in test runner.<br>**技术栈**：React 19、TypeScript、Lexical 0.48（`@lexical/*` 富文本）、esbuild、Node.js 内置测试运行器。
+- **Public entries**: `@franklin-board/react` exports `.`, `./core`, `./rich-text`, and `./styles.css` (see [packages/board/README.md](packages/board/README.md)).<br>**公开入口**：`@franklin-board/react` 导出 `.`、`./core`、`./rich-text` 与 `./styles.css`（详见 [packages/board/README.md](packages/board/README.md)）。
+
+```text
+packages/board/   Reusable @franklin-board/react library (core, motion, react, rich-text)
+apps/playground/  Whiteboard app and /#library showcase consuming the built public entry
+library-tests/    Core unit tests (core.test.ts) and Playwright browser smoke scenario
+scripts/          Library bundler (build-library.mjs) and playground server (serve-library.mjs)
+docs/             Architecture, standalone component, and validation notes
 ```
-packages/board/   the library (core, motion, react, rich-text)
-apps/playground/  demo app consuming the built public entry
-library-tests/    core tests and browser smoke scenario
-docs/             architecture and behaviour notes
-scripts/          library build and playground server
-```
 
-## Acknowledgments / 致谢
+## Development & Testing / 开发与测试
 
-Aboard takes inspiration from Spatial.
+| Command / 命令 | Description / 说明 |
+| --- | --- |
+| `npm run dev` | Build library + playground and serve `http://127.0.0.1:4180`<br>构建组件库与演示环境并启动 `http://127.0.0.1:4180` |
+| `npm run build` | Bundle `@franklin-board/react` and playground via `scripts/build-library.mjs`<br>通过 `scripts/build-library.mjs` 构建组件库与演示应用 |
+| `npm run typecheck` | Type-check library and playground (`tsc -p tsconfig.playground.json`)<br>对组件库与演示应用执行 TypeScript 类型检查 |
+| `npm test` | Build and run core unit tests (`node --test output/library-tests/core.test.mjs`)<br>构建后运行核心单元测试 |
 
-Aboard 的灵感源自 Spatial。
+Browser smoke verification uses `library-tests/browser-smoke.scenario.js` with Playwright CLI; see [docs/react-library-validation.md](docs/react-library-validation.md).
+
+浏览器冒烟测试使用基于 Playwright CLI 的 `library-tests/browser-smoke.scenario.js`，详见 [docs/react-library-validation.md](docs/react-library-validation.md)。
+
+## Contributing / 参与贡献
+
+1. Fork this repository and create a branch from `main`.<br>Fork 本仓库并从 `main` 创建开发分支。
+2. Verify changes locally with `npm run typecheck` and `npm test` (plus the browser smoke scenario when changing UI/interactions).<br>在本地通过 `npm run typecheck` 与 `npm test` 校验改动（涉及 UI 或交互变更时请同时运行浏览器冒烟测试）。
+3. Open a pull request describing the change and validation results.<br>提交包含改动说明与验证结果的 Pull Request。
+
+## License / 许可证
+
+[MIT License](LICENSE).
+
+采用 [MIT 许可证](LICENSE)。
 
 ---
 
