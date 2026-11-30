@@ -63,7 +63,9 @@ npm test
 
 参阅 [架构](docs/react-library-foundation.md)、[验证记录](docs/react-library-validation.md)和 [品牌资源](docs/brand-assets.md)。应用内只用浅浮雕 `a`，完整白板用于应用图标。
 
-早期 vanilla Spatial mock 已归入历史，可通过 `git show archive/legacy-spatial-mock:README.md` 查看；当前源码不依赖那套实现。
+## 致谢
+
+Aboard 的设计受到 Spatial 的启发。
 
 ## 许可
 

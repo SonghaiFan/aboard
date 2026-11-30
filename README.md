@@ -63,7 +63,9 @@ npm test
 
 See [architecture](docs/react-library-foundation.md), [validation](docs/react-library-validation.md) and [brand assets](docs/brand-assets.md). The app uses the relief `a`; the complete white board is reserved for the app icon.
 
-The earlier vanilla Spatial mock is historical. Inspect it with `git show archive/legacy-spatial-mock:README.md`; current source does not depend on that archived implementation.
+## Acknowledgments
+
+Aboard takes inspiration from Spatial.
 
 ## License
 
