@@ -38,6 +38,8 @@ export function createPresentation(root: HTMLElement, world: HTMLElement, store:
     world.style.transform = `translate(${settled ? snapToPixel(pose.x) : pose.x}px, ${settled ? snapToPixel(pose.y) : pose.y}px) scale(${pose.scale})`;
     cameraSnapshot = Object.freeze({ ...camera }); cameraListeners.forEach(listener => listener());
   });
+  const closing: { folder?: string; stack?: string } = {};
+  let closingTimer: ReturnType<typeof setTimeout> | undefined;
   let last = store.getSnapshot(), layout = layoutBoard(last.document, last.openFolderId, last.openStackId, last.spaceFolderId);
   let folderCamera: Pose | null = null, stackCamera: Pose | null = null;
   let filing = new Set<string>(), sequence = 0, phaseTimer: ReturnType<typeof setTimeout> | undefined, committing = false;
@@ -101,6 +103,9 @@ export function createPresentation(root: HTMLElement, world: HTMLElement, store:
     if (item.folderId === state.openFolderId && state.openFolderId) layer += 2000;
     if (item.stackId === state.openStackId && state.openStackId) layer += 3000;
     if (item.id === state.openFolderId) layer = 5000;
+    // A container that just closed stays above the veil while the veil fades, so it never blurs on the way back.
+    if (!state.openFolderId && closing.folder) { if (item.folderId === closing.folder) layer = 4992; if (item.id === closing.folder) layer = 5000; }
+    if (!state.openStackId && closing.stack && item.stackId === closing.stack) layer += 3000;
     if (item.id === focusId) layer = 8000;
     node.style.zIndex = String(layer);
     const backing = backings.get(item.id);
@@ -290,6 +295,15 @@ export function createPresentation(root: HTMLElement, world: HTMLElement, store:
   let parentSpaceCamera: Pose | null = null;
   const sync = (force = false) => {
     const next = store.getSnapshot();
+    if (last.openFolderId && last.openFolderId !== next.openFolderId || last.openStackId && last.openStackId !== next.openStackId) {
+      if (last.openFolderId !== next.openFolderId) closing.folder = last.openFolderId ?? undefined;
+      if (last.openStackId !== next.openStackId) closing.stack = last.openStackId ?? undefined;
+      clearTimeout(closingTimer);
+      closingTimer = setTimeout(() => {
+        delete closing.folder; delete closing.stack;
+        const state = store.getSnapshot(); state.document.items.forEach((item, index) => { if (!filing.has(item.id)) style(item, index, state); });
+      }, reduced.matches ? 0 : 240);
+    }
     if (!force && next.spaceFolderId === last.spaceFolderId && next.document === last.document && next.openFolderId === last.openFolderId && next.openStackId === last.openStackId && next.previewId === last.previewId) return;
     if (next.previewId !== last.previewId) cameraMotion.set(cameraMotion.peek());
     if (flight && !next.document.items.some(item => item.id === flight!.id)) releaseFullView();
@@ -430,6 +444,6 @@ export function createPresentation(root: HTMLElement, world: HTMLElement, store:
       return () => { motion.dispose(); clearTimeout(lidTimers.get(id)); lidTimers.delete(id); lidTargets.delete(id); lids.get(id)?.dispose(); lids.delete(id); if (motions.get(id) === motion) { motions.delete(id); nodes.delete(id); backings.delete(id); } };
     },
     finish() { stopFiling(); if (!flight) cameraMotion.finish(); motions.forEach((motion, id) => { if (id !== flight?.id) motion.finish(); }); flight?.motion.finish(); lidTimers.forEach(clearTimeout); lidTimers.clear(); lids.forEach((motion, id) => motion.to({ x: lidTargets.get(id) ?? 0, y: 0 }, true)); },
-    dispose() { pageObserver.disconnect(); scrim.remove(); pushTimers.forEach(clearTimeout); pushTimers.clear(); pushed.clear(); cameraListeners.clear(); window.removeEventListener("resize", resizeDocuments); releaseFullView(); readingObserver.disconnect(); root.removeEventListener("scroll", scrollReading); resetFiling(); lidTimers.forEach(clearTimeout); lidTimers.clear(); lidTargets.clear(); cameraMotion.dispose(); motions.forEach(motion => motion.dispose()); lids.forEach(motion => motion.dispose()); motions.clear(); nodes.clear(); lids.clear(); backings.clear(); },
+    dispose() { clearTimeout(closingTimer); pageObserver.disconnect(); scrim.remove(); pushTimers.forEach(clearTimeout); pushTimers.clear(); pushed.clear(); cameraListeners.clear(); window.removeEventListener("resize", resizeDocuments); releaseFullView(); readingObserver.disconnect(); root.removeEventListener("scroll", scrollReading); resetFiling(); lidTimers.forEach(clearTimeout); lidTimers.clear(); lidTargets.clear(); cameraMotion.dispose(); motions.forEach(motion => motion.dispose()); lids.forEach(motion => motion.dispose()); motions.clear(); nodes.clear(); lids.clear(); backings.clear(); },
   };
 }

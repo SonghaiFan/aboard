@@ -1,4 +1,4 @@
-/* Franklin whiteboard — tactile, elegant squircle corners, curated pigments, and calm physics. */
+/* Aboard — tactile, elegant squircle corners, curated pigments, and calm physics. */
 .wb, .wb .fboard {
   --board-paper: transparent; --board-surface: #fafbfb; --board-ink: #1b1d1f; --board-muted: #868c91; --board-line: #d2d6d9; --board-accent: #1b1d1f; --board-guide: #1b1d1f;
   --board-radius: 10px; --board-card-radius: 12px;
@@ -17,7 +17,7 @@
 .wb-top > * { pointer-events: auto; }
 .wb-brand { display: inline-flex; align-items: center; gap: 8px; padding: 2px 4px; border-radius: 8px; text-decoration: none; color: var(--board-ink); cursor: pointer; user-select: none; }
 .wb-brand:focus-visible { outline: 1.5px solid var(--board-ink); outline-offset: 3px; }
-.wb-logo { display: block; width: 28px; height: 28px; flex-shrink: 0; background: url(/assets/franklin.svg) center / contain no-repeat; filter: drop-shadow(0 1px 2px rgba(27, 29, 31, .08)); transition: transform .18s ease, filter .18s ease; }
+.wb-logo { display: block; width: 28px; height: 28px; flex-shrink: 0; background: url(/assets/aboard-relief.svg) center / contain no-repeat; filter: drop-shadow(0 1px 2px rgba(27, 29, 31, .08)); transition: transform .18s ease, filter .18s ease; }
 .wb-brand:hover .wb-logo { transform: translateY(-1px) scale(1.02); filter: drop-shadow(0 3px 6px rgba(27, 29, 31, .14)); }
 .wb-signature { display: block; width: 72px; height: 22px; background: var(--board-ink); -webkit-mask: url(/assets/franklin-signature.svg) left center / contain no-repeat; mask: url(/assets/franklin-signature.svg) left center / contain no-repeat; transition: opacity .15s ease; }
 .wb-brand:hover .wb-signature { opacity: .75; }
@@ -26,11 +26,31 @@
 .wb-links button, .wb-dock button, .wb .fboard-image-import button { height: 32px; padding: 0 11px !important; border: 0; border-radius: 6px; background: transparent; color: var(--board-muted); font-size: 13px; font-weight: 500; cursor: pointer; transition: color .15s, background .15s; }
 .wb-links button:hover:not(:disabled), .wb-dock button:hover, .wb .fboard-image-import button:hover:not(:disabled) { color: var(--board-ink); background: var(--hover); }
 .wb-links button:disabled { opacity: .35; cursor: default; }
+/* Boards: the current one's name beside the logo, and a menu of all of them. */
+.wb-top { justify-content: flex-start; gap: 6px; }
+.wb-top .wb-links { margin-left: auto; }
+.wb-boards { position: relative; }
+.wb-boards-current { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 6px 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--board-ink); font: 600 14px var(--font); cursor: pointer; }
+.wb-boards-current svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .55; transition: transform .2s ease; }
+.wb-boards-current[aria-expanded="true"] svg { transform: rotate(180deg); }
+.wb-boards-current:hover, .wb-boards-current[aria-expanded="true"] { background: var(--hover); }
+.wb-boards-menu { position: absolute; top: calc(100% + 6px); left: 0; min-width: 220px; max-height: min(60vh, 420px); overflow-y: auto; padding: 6px; border-radius: 12px; background: var(--board-surface); box-shadow: 0 0 0 .5px rgba(0,0,0,.06), 0 12px 32px -10px rgba(0,0,0,.25); animation: wb-pop .22s cubic-bezier(.32, .72, 0, 1); }
+.wb-boards-item { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 16px; height: 34px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--board-ink); font: 500 13px var(--font); text-align: left; cursor: pointer; }
+.wb-boards-item:hover, .wb-boards-item:focus-visible { background: var(--hover); outline: none; }
+.wb-boards-item[aria-checked="true"] { font-weight: 650; }
+.wb-boards-count { color: var(--board-muted); font-variant-numeric: tabular-nums; }
+.wb-boards-heading { margin: 8px 10px 4px; color: var(--board-muted); font: 600 11px var(--font); letter-spacing: .04em; text-transform: uppercase; }
+.wb-boards-add { color: var(--board-muted); margin-top: 4px; }
+.wb-boards-new { margin: 4px 0 0; }
+.wb-boards-new input { width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--board-line); border-radius: 7px; background: transparent; color: var(--board-ink); font: 500 13px var(--font); box-sizing: border-box; outline: none; }
+.wb-boards-new input:focus { border-color: var(--board-ink); }
+@media (prefers-reduced-motion: reduce) { .wb-boards-menu { animation: none; } }
 .wb button:focus-visible { outline: 1.5px solid var(--board-ink); outline-offset: -1.5px; }
-.wb-dock { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); white-space: nowrap; z-index: 10; }
+.wb-dock { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); white-space: nowrap; z-index: 10; padding: 5px; gap: 2px; border-radius: 16px; background: var(--board-surface); box-shadow: 0 0 0 .5px rgba(0,0,0,.05), 0 2px 4px rgba(0,0,0,.05), 0 10px 28px -6px rgba(0,0,0,.16); }
+.wb-dock button, .wb .wb-dock .fboard-image-import button { display: inline-flex; align-items: center; gap: 7px; height: 36px; border-radius: 11px; color: var(--board-ink); }
+.wb-dock button svg, .wb .wb-dock .fboard-image-import button svg { display: block; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .7; }
 .wb .fboard-image-import { position: static; display: block; max-width: none; font: inherit; }
 .wb .fboard-image-import button { width: auto; flex: none; border: 0; box-shadow: none; }
-.wb .fboard-image-import button svg { display: none; }
 .wb .fboard-image-import button::after { content: attr(aria-label); }
 .wb .fboard-image-import [role="alert"], .wb .fboard-image-import [role="status"] { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); width: max-content; max-width: min(420px, 86vw); font-size: 12px; color: var(--board-muted); }
 .wb .fboard-image-import [role="alert"] { padding: 8px 12px; background: var(--board-surface); border-radius: 8px; box-shadow: var(--board-shadow-float); }
@@ -42,7 +62,7 @@
 
 /* Contextual surfaces float on the library elevation tokens with squircle corners. */
 .wb .fboard-object-actions, .wb .fboard-context-menu, .wb .fboard-delete-options, .wb .fboard-container-controls { background: var(--board-surface); color: var(--board-ink); border-radius: 10px; }
-.wb .fboard-object-actions { bottom: 64px; }
+.wb .fboard-object-actions { bottom: 76px; }
 .wb .fboard-delete-options { bottom: 118px; }
 .wb .fboard-object-actions .fboard-action-icon { border-radius: 6px; }
 .wb .fboard-object-actions .fboard-action-icon:hover, .wb .fboard-context-menu button:hover:not(:disabled) { background: var(--hover); }
@@ -78,68 +98,64 @@
   color: #f8f9fa;
 }
 .wb .fboard-item:not([data-presenting]) .wb-sticky { content-visibility: auto; }
-
-/* Note Color Swatch Bar */
-.wb-sticky-palette {
+/* When a note happens: quiet by default, solid ink for today, struck through once it has passed. */
+.wb-when {
   position: absolute;
-  bottom: 8px;
-  left: 50%;
-  transform: translateX(-50%) translateY(5px);
+  left: 14px;
+  bottom: 11px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font: 600 11px/18px var(--font);
+  letter-spacing: .01em;
+  white-space: nowrap;
+  color: rgb(43 46 49 / .72);
+  background: rgb(43 46 49 / .07);
+  pointer-events: none;
+}
+.wb-when[data-today] { color: #fafbfb; background: #2b2e31; }
+.wb-when[data-past] { opacity: .5; text-decoration: line-through; }
+.wb-sticky-dark .wb-when { color: rgb(248 249 250 / .8); background: rgb(255 255 255 / .12); }
+.wb-sticky-dark .wb-when[data-today] { color: #2b2e31; background: #f8f9fa; }
+
+/* Note colors in the bottom dock */
+.wb-dock-colors {
+  overflow: hidden;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 4px 7px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.76);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .18s cubic-bezier(0.2, 0, 0, 1), transform .18s cubic-bezier(0.2, 0, 0, 1);
-  z-index: 5;
+  gap: 7px;
+  margin-left: 4px;
+  padding: 0 8px 0 12px;
+  height: 24px;
+  border-left: 1px solid var(--board-line);
+  animation: wb-dock-in .4s cubic-bezier(.32, .72, 0, 1);
 }
-.wb-sticky.wb-sticky-dark .wb-sticky-palette {
-  background: rgba(36, 39, 42, 0.84);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 0 0 0.5px rgba(255, 255, 255, 0.12);
-}
-.wb-sticky:hover .wb-sticky-palette,
-.wb .fboard-item[data-selected] .wb-sticky-palette,
-.wb-sticky:focus-within .wb-sticky-palette {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-  pointer-events: auto;
-}
-
-.wb-color-dot {
-  width: 15px;
-  height: 15px;
+@keyframes wb-dock-in { from { opacity: 0; max-width: 0; transform: scale(.85); } to { opacity: 1; max-width: 360px; transform: none; } }
+.wb .wb-dock .wb-color-dot {
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: var(--dot-bg);
   border: 1px solid var(--dot-border);
   cursor: pointer;
+  min-width: 0;
   padding: 0 !important;
   margin: 0;
-  flex: 0 0 15px;
+  flex: 0 0 18px;
   box-sizing: border-box;
   transition: transform .14s cubic-bezier(0.2, 0, 0, 1), box-shadow .14s ease;
   outline: none;
 }
-.wb-color-dot:hover {
+.wb .wb-dock .wb-color-dot:hover {
   transform: scale(1.28);
 }
-.wb-color-dot.is-active {
+.wb .wb-dock .wb-color-dot.is-active {
   transform: scale(1.15);
   box-shadow: 0 0 0 1.5px var(--board-ink);
-}
-.wb-sticky.wb-sticky-dark .wb-color-dot.is-active {
-  box-shadow: 0 0 0 1.5px #f8f9fa;
 }
 
 /* Documents & Folders */
 .wb .fboard-text-card { background: var(--board-surface); border-radius: inherit; }
-.wb .fboard-folder-back, .wb .fboard-folder-back::before { background: #cfd3d6; border-radius: inherit; }
+.wb .fboard-folder-back, .wb .fboard-folder-back::before { background: var(--folder-tint, #cfd3d6); border-radius: inherit; }
 .wb .fboard-folder-lid { background: var(--board-surface); border-radius: inherit; }
 .wb .fboard-folder-label { font: 500 15px/1.2 var(--font); }
 
@@ -147,12 +163,172 @@
 @media (max-width: 640px) {
   .wb-top { left: 12px; right: 12px; top: 10px; }
   .wb-status { display: none; }
-  .wb-dock { bottom: 12px; }
+  .wb-dock { bottom: 12px; max-width: calc(100vw - 16px); overflow-x: auto; }
+  .wb-dock button, .wb .wb-dock .fboard-image-import button { padding: 0 8px !important; }
   .wb .fboard-camera-controls { bottom: 56px; right: 8px; }
   .wb .fboard-object-actions { bottom: 100px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wb button, .wb-logo, .wb-signature, .wb-sticky, .wb-sticky-palette, .wb-color-dot {
+  .wb button, .wb-logo, .wb-signature, .wb-sticky, .wb-color-dot {
     transition: none;
   }
 }
+
+/* ---- Extreme minimalism: nothing but floating marks; chrome rests quiet and wakes on approach ---- */
+.wb-signature, .wb-brand strong, .wb-status { display: none; }
+.wb-links, .wb-dock-rest { transition: opacity .25s ease; }
+.wb-links { opacity: .3; }
+.wb-top:hover .wb-links, .wb-links:focus-within { opacity: 1; }
+.wb-links button { font-size: 12px; font-weight: 400; padding: 0 8px !important; background: transparent !important; }
+.wb-links button:hover:not(:disabled) { color: var(--board-ink); }
+
+.wb .wb-dock { background: transparent; box-shadow: none; padding: 0; gap: 6px; bottom: 22px; opacity: .45; transition: opacity .25s ease; }
+.wb .wb-dock:hover, .wb .wb-dock:focus-within, .wb:has([data-selected]) .wb-dock { opacity: 1; }
+.wb .wb-dock button, .wb .wb-dock .fboard-image-import button { width: 32px; height: 32px; padding: 0 !important; justify-content: center; border-radius: 50%; color: var(--board-ink); gap: 0; }
+.wb .wb-dock button svg { width: 18px; height: 18px; stroke-width: 1.4; opacity: .85; }
+.wb .wb-dock .fboard-image-import button svg { width: 18px; height: 18px; display: block; }
+.wb .wb-dock .fboard-image-import button::after { content: none; }
+.wb .wb-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.wb-dock-colors { border-left: 0; margin-left: 8px; padding: 0; gap: 8px; }
+.wb .wb-dock .wb-color-dot { width: 14px; height: 14px; flex-basis: 14px; border: 0; background: var(--dot-bg); box-shadow: inset 0 0 0 1px rgba(27, 29, 31, .14); }
+.wb .wb-dock .wb-color-dot.is-active { transform: scale(1.25); box-shadow: inset 0 0 0 1px rgba(27, 29, 31, .14), 0 0 0 2px var(--wb-bg), 0 0 0 3px var(--board-ink); }
+
+.wb .fboard-object-actions { background: transparent; box-shadow: none; padding: 0; bottom: 64px; gap: 2px; }
+.wb .fboard-object-actions .fboard-action-icon { border-radius: 50%; color: var(--board-ink); width: 32px; height: 32px; flex-basis: 32px; }
+.wb .fboard-camera-controls { opacity: .4; bottom: 22px; transition: opacity .25s ease; }
+.wb .fboard-camera-controls:hover { opacity: 1; }
+@media (max-width: 640px) {
+  .wb .wb-dock { bottom: 16px; max-width: none; overflow: visible; }
+  .wb .fboard-object-actions { bottom: 60px; }
+  .wb-links { opacity: .5; }
+}
+
+/* Legibility over imagery: a barely-there frosted hairline, no shadow. */
+.wb .wb-dock, .wb .fboard-object-actions { background: rgba(250, 251, 251, .72); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); border-radius: 999px; padding: 4px 8px; }
+.wb .wb-dock { opacity: .6; }
+.wb .wb-dock:hover, .wb .wb-dock:focus-within, .wb .wb-dock:has(.wb-dock-colors) { opacity: 1; }
+.wb .fboard-object-actions { padding: 3px 6px; }
+
+/* ---- One bar: selection actions · note colors · create, folded behind a single "+" ---- */
+.wb .wb-dock { opacity: 1; padding: 4px; gap: 4px; }
+.wb .wb-dock-actions { display: contents; }
+.wb .wb-dock-actions .fboard-object-actions { position: static; transform: none; display: flex; padding: 0; gap: 2px; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border-radius: 0; box-shadow: none; visibility: visible; animation: wb-dock-in .4s cubic-bezier(.32, .72, 0, 1); }
+.wb .wb-dock-actions .fboard-container-inline { display: contents; }
+.wb .wb-dock-actions .fboard-object-actions::after { content: ""; width: 1px; margin: 8px 4px; background: var(--board-line); }
+.wb .wb-dock-create { --ease: cubic-bezier(.32, .72, 0, 1); display: grid; grid-template-columns: 0fr; opacity: 0; margin-right: 0; transition: grid-template-columns .42s var(--ease), opacity .2s ease, margin .42s var(--ease); }
+.wb .wb-dock[data-expanded="true"] .wb-dock-create { grid-template-columns: 1fr; opacity: 1; margin-right: 2px; transition-delay: 0s, .06s, 0s; }
+.wb .wb-dock-create-inner { display: flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; padding: 0 2px; }
+.wb .wb-dock-create-inner > * { flex: none; opacity: 0; transform: translateX(10px) scale(.8); transition: opacity .2s ease, transform .32s var(--ease); }
+.wb .wb-dock[data-expanded="true"] .wb-dock-create-inner > * { opacity: 1; transform: none; }
+.wb .wb-dock[data-expanded="true"] .wb-dock-create-inner > :nth-child(1) { transition-delay: .04s; }
+.wb .wb-dock[data-expanded="true"] .wb-dock-create-inner > :nth-child(2) { transition-delay: .08s; }
+.wb .wb-dock[data-expanded="true"] .wb-dock-create-inner > :nth-child(3) { transition-delay: .12s; }
+.wb .wb-dock[data-expanded="true"] .wb-dock-create-inner > :nth-child(4) { transition-delay: .16s; }
+.wb .wb-dock-plus svg { transition: transform .42s cubic-bezier(.32, .72, 0, 1); }
+.wb .wb-dock[data-expanded="true"] .wb-dock-plus svg { transform: rotate(45deg); }
+.wb .wb-dock-colors { padding: 0 6px; margin: 0; }
+.wb .wb-dock .wb-dock-actions .fboard-action-icon { width: 32px; height: 32px; flex-basis: 32px; }
+.wb .wb-dock { transition: opacity .25s ease; }
+@media (prefers-reduced-motion: reduce) { .wb .wb-dock *, .wb .wb-dock { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+
+/* Folders: tinted back, frosted-glass cover */
+.wb .fboard-folder-lid { background: linear-gradient(135deg, rgba(255,255,255,.34), rgba(255,255,255,.1)), color-mix(in srgb, var(--folder-tint, #fafbfb) 62%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); box-shadow: inset 0 0 0 1px rgba(255,255,255,.38), 0 8px 24px -10px rgba(27,29,31,.28); }
+.wb .fboard-folder-lid[data-tinted] { color: #fff; }
+.wb .fboard-folder-lid[data-tinted] .fboard-folder-label { text-shadow: 0 1px 8px rgba(0,0,0,.18); }
+.wb .fboard-folder-lid[data-tinted] .fboard-folder-count { color: rgba(255,255,255,.78); }
+
+/* Folders: generously rounded */
+.wb .fboard-folder-back, .wb .fboard-folder-lid { border-radius: 22px; }
+.wb .fboard-folder-back::before { border-radius: 16px 18px 0 0; top: -14px; height: 26px; width: 40%; }
+
+/* Crisp edges: backdrop-filter aliases rounded corners, so clip the glass with an anti-aliased path and move the shadow to the back panel. */
+.wb .fboard-folder-lid { clip-path: inset(0 round 22px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.38); transform: translateZ(0); }
+.wb .fboard-folder-back { box-shadow: 0 10px 26px -12px rgba(27,29,31,.3); }
+
+/* ---- Folder, glass edition: dark back, pocketed sheets rising out of it, one frosted cover (tab + body) that darkens toward the bottom ---- */
+.wb .fboard-folder-backing, .wb .fboard-folder-shell { --tint: var(--folder-tint, #8f88b5); }
+.wb .fboard-folder-back { inset: 2px 7px 0; background: linear-gradient(180deg, rgba(255,255,255,.07), transparent 30%), color-mix(in srgb, var(--tint) 20%, #18161c); border-radius: 22px; box-shadow: 0 28px 44px -20px color-mix(in srgb, var(--tint) 70%, transparent), 0 2px 6px rgba(0,0,0,.16); }
+.wb .fboard-folder-back::before { display: none; }
+/* The cover is a single masked element, so tab and body share one backdrop and one gradient with no seam.
+   Mask pieces overlap by 1px where the corner is solid, so fractional edges never leave a hairline. */
+.wb .fboard-folder-lid {
+  --tab: 18px; --r: 22px;
+  inset: calc(20% - var(--tab)) 0 0; clip-path: none; transform: none; border-radius: 0 0 var(--r) var(--r); padding: 0 20px 18px; color: #fff;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.4), rgba(255,255,255,.12) 38%, rgba(0,0,0,0) 50%, rgba(14,12,20,.66)),
+    color-mix(in srgb, var(--tint) 62%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: none;
+  --mask-tab: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='124' height='19'%3E%3Cpath d='M0 19V16Q0 0 16 0H66C78 0 82 4 89 10.5C96 17 100 18 112 18H124V19Z'/%3E%3C/svg%3E");
+  --mask-corner: radial-gradient(circle at 0 100%, #000 calc(var(--r) - .5px), transparent var(--r));
+  -webkit-mask: var(--mask-tab) 0 0 / 124px 19px no-repeat, linear-gradient(#000 0 0) 0 calc(var(--tab) + var(--r) - 1px) / 100% 100% no-repeat, linear-gradient(#000 0 0) 0 var(--tab) / calc(100% - var(--r) + 1px) var(--r) no-repeat, var(--mask-corner) 100% var(--tab) / var(--r) var(--r) no-repeat;
+  mask: var(--mask-tab) 0 0 / 124px 19px no-repeat, linear-gradient(#000 0 0) 0 calc(var(--tab) + var(--r) - 1px) / 100% 100% no-repeat, linear-gradient(#000 0 0) 0 var(--tab) / calc(100% - var(--r) + 1px) var(--r) no-repeat, var(--mask-corner) 100% var(--tab) / var(--r) var(--r) no-repeat;
+}
+.wb .fboard-folder-lid::before { content: none; }
+/* Gradient rim: a 1px light edge, brightest along the top, fading down the sides. */
+.wb .fboard-folder-back::after, .wb .fboard-folder-lid::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.wb .fboard-folder-back::after { padding: 1px; background: linear-gradient(180deg, rgba(255,255,255,.4), rgba(255,255,255,.1) 40%, rgba(255,255,255,0) 70%); mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+/* The cover's rim is its own shape minus a 1px-inset copy (tab, shoulder, corner, body); the cover's mask trims the outside. */
+.wb .fboard-folder-lid::after {
+  background: linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,.22) 40%, rgba(255,255,255,0) 72%);
+  --inset-tab: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='124' height='20'%3E%3Cpath d='M1 20V16Q1 1 16 1H66C77.6 1 81.4 4.8 88.3 11.2C95.4 17.8 99.8 19 112 19H124V20Z'/%3E%3C/svg%3E");
+  mask: linear-gradient(#000 0 0),
+    var(--inset-tab) 0 0 / 124px 20px no-repeat,
+    linear-gradient(#000 0 0) 1px calc(var(--tab) + 1px) / calc(100% - var(--r)) var(--r) no-repeat,
+    linear-gradient(#000 0 0) 1px calc(var(--tab) + var(--r)) / calc(100% - 2px) 100% no-repeat,
+    radial-gradient(circle at 0 100%, #000 calc(var(--r) - 1.5px), transparent calc(var(--r) - 1px)) 100% var(--tab) / var(--r) var(--r) no-repeat;
+  mask-composite: subtract, add, add, add, add;
+}
+.wb .fboard-folder-label { font: 600 19px/1.15 var(--font); letter-spacing: -.01em; text-shadow: 0 1px 10px rgba(0,0,0,.25); }
+.wb .fboard-folder-count { font: 500 13px/1.4 var(--font); color: rgba(255,255,255,.72); }
+/* The cover is masked, so selection and drop feedback ride on the back instead. */
+.wb .fboard-item.fboard-folder:is([data-selected], :focus-visible, [data-drop-target="true"]) .fboard-folder-lid { box-shadow: none; }
+.wb .fboard-folder-back { transition: box-shadow 260ms var(--board-ease-lift); }
+.wb .fboard-folder-backing:has(+ .fboard-item[data-drop-target="true"]) .fboard-folder-back { box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 34px 54px -18px color-mix(in srgb, var(--tint) 90%, transparent), 0 4px 12px rgba(0,0,0,.2); }
+
+/* ---- Bottom bar stages: rest (+) · container (crumb, +) · selected (colors, actions, more) · drag (intent + delete zone) · toast (undo) ---- */
+.wb .fboard-viewport[data-pull]::after, .wb .fboard-viewport[data-drop-hint]::after { content: none; }
+.wb .wb-dock { transition: opacity .2s ease, background-color .18s ease, color .18s ease; }
+.wb .wb-dock[data-stage="hidden"] { opacity: 0; pointer-events: none; }
+.wb .wb-dock[data-stage="selected"] :is(.wb-dock-create, .wb-dock-plus) { display: none; }
+.wb .wb-dock-drag, .wb .wb-dock-toast { display: none; align-items: center; gap: 4px; animation: wb-dock-in .3s cubic-bezier(.32, .72, 0, 1); }
+.wb .wb-dock[data-stage="drag"] > :not(.wb-dock-drag), .wb .wb-dock[data-stage="toast"] > :not(.wb-dock-toast) { display: none; }
+.wb .wb-dock[data-stage="drag"] > .wb-dock-drag, .wb .wb-dock[data-stage="toast"] > .wb-dock-toast { display: flex; }
+.wb .wb-dock-drag svg, .wb .fboard-crumb svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.wb .wb-drag-label, .wb .wb-toast-label { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px 0 12px; font: 500 13px/1 var(--font); color: var(--board-ink); white-space: nowrap; }
+.wb .wb-trash { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px 0 12px; border-radius: 999px; border: 1px dashed color-mix(in srgb, var(--board-ink) 28%, transparent); font: 500 12px/1 var(--font); color: var(--board-muted); transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .25s cubic-bezier(.32, .72, 0, 1); }
+.wb .wb-trash[data-armed] { background: #e5484d; border-color: #e5484d; color: #fff; transform: scale(1.06); }
+.wb .wb-dock:has(.wb-trash[data-armed]) .wb-drag-label { color: #d13438; }
+.wb .wb-dock .fboard-crumb, .wb .wb-dock .wb-toast-undo { width: auto; height: 32px; padding: 0 12px 0 8px !important; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font: 500 13px/1 var(--font); color: var(--board-ink); }
+.wb .wb-dock .wb-toast-undo { padding: 0 12px !important; color: #2a52d9; }
+.wb .wb-dock .wb-toast-undo:disabled { opacity: .4; }
+.wb .wb-dock .fboard-crumb:hover, .wb .wb-dock .wb-toast-undo:hover { background: var(--hover); }
+.wb .wb-dock-actions .fboard-object-actions::after { display: none; }
+.wb .wb-dock[data-stage="selected"] .wb-dock-colors + .wb-dock-actions .fboard-object-actions::before { content: ""; width: 1px; margin: 8px 4px; background: var(--board-line); }
+.wb .wb-dock[data-stage="container"] .wb-dock-actions .fboard-object-actions::after { display: block; }
+.wb .wb-dock[data-stage="container"] .wb-dock-actions .fboard-object-actions { order: -1; }
+
+/* ---- Color: one swatch in the bar opens the palette; the context menu carries the same palette ---- */
+.wb .wb-color-picker { position: relative; display: flex; align-items: center; }
+.wb .wb-dock .wb-color-current { position: relative; }
+.wb .wb-color-current::before { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: var(--dot-bg); box-shadow: inset 0 0 0 1px rgba(27, 29, 31, .14); transition: transform .2s cubic-bezier(.32, .72, 0, 1); }
+.wb .wb-color-current:hover::before, .wb .wb-color-picker[data-open] .wb-color-current::before { transform: scale(1.12); }
+.wb .wb-color-popover { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); padding: 9px 12px; border-radius: 999px; background: var(--board-surface); box-shadow: 0 0 0 .5px rgba(0,0,0,.06), 0 10px 28px -8px rgba(0,0,0,.22); animation: wb-pop .26s cubic-bezier(.32, .72, 0, 1); }
+@keyframes wb-pop { from { opacity: 0; transform: translateX(-50%) translateY(6px) scale(.94); } }
+.wb .wb-swatches { display: flex; align-items: center; gap: 9px; }
+.wb .wb-swatches .wb-color-dot { width: 16px; height: 16px; flex: 0 0 16px; min-width: 0; padding: 0 !important; border: 0; border-radius: 50%; background: var(--dot-bg); box-shadow: inset 0 0 0 1px rgba(27, 29, 31, .14); cursor: pointer; transition: transform .14s cubic-bezier(.2, 0, 0, 1), box-shadow .14s ease; }
+.wb .wb-swatches .wb-color-dot:hover { transform: scale(1.2); background: var(--dot-bg); }
+.wb .wb-swatches .wb-color-dot.is-active { transform: scale(1.15); box-shadow: inset 0 0 0 1px rgba(27, 29, 31, .14), 0 0 0 2px var(--board-surface), 0 0 0 3.5px var(--board-ink); }
+.wb .fboard-context-menu-header { padding: 8px 10px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--board-line); }
+@media (prefers-reduced-motion: reduce) { .wb .wb-color-popover { animation: none; } }
+.wb .wb-swatches .wb-color-dot { min-height: 0; }
+.wb .fboard-context-menu .wb-swatches .wb-color-dot:hover { background: var(--dot-bg); }
+
+/* ---- Selection reads as a die-cut sticker: a white border hugging the object's own shape, then its lift ---- */
+.wb { --sticker: 0 0 0 3px #fff, 0 0 0 3.5px rgb(0 0 0 / .06); }
+.wb .fboard-viewport .fboard-item:not(.fboard-folder)[data-selected] { box-shadow: var(--sticker), var(--board-shadow-3); }
+.wb .fboard-viewport .fboard-item[data-pile]:not(.fboard-folder)[data-selected] { box-shadow: var(--sticker), var(--board-shadow-1); }
+.wb .fboard-viewport[data-gesture="move"] .fboard-item:not(.fboard-folder)[data-selected] { box-shadow: var(--sticker), var(--board-shadow-4); }
+/* Folders: the back widens to the cover's edges so the border wraps the whole folder. */
+.wb .fboard-folder-back { transition: box-shadow 260ms var(--board-ease-lift), left .28s cubic-bezier(.32, .72, 0, 1), right .28s cubic-bezier(.32, .72, 0, 1); }
+.wb .fboard-folder-backing:has(+ .fboard-item:is([data-selected], :focus-visible)) .fboard-folder-back { left: 0; right: 0; box-shadow: var(--sticker), 0 28px 44px -20px color-mix(in srgb, var(--tint) 70%, transparent), 0 2px 6px rgba(0,0,0,.16); }

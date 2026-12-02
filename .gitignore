@@ -1,3 +1,8 @@
+# Boards are private: the retired Franklin board (the scratch board for testing lives in ~/Aboard-scratch)
+.franklin/
+.franklin-scratch/
+.aboard-scratch/
+
 # Dependencies and generated bundles
 node_modules/
 dist/

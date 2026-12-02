@@ -206,8 +206,8 @@ export function createBoardStore(initial: BoardDocument, options: number | Board
         const members = movingItems(items, ids);
         if (members.some(item => isFolder(item) || item.folderId)) throw new Error("Folders cannot be nested");
         const bounds = boundsOf(members.map(item => ({ ...item, ...poses.get(item.id)! })))!;
-        const position = options.position ?? { x: bounds.x + bounds.width / 2 - 120, y: bounds.y + bounds.height / 2 - 85 };
-        const folder: BoardItem = { id, type: "folder", kind: "folder", ...position, width: 240, height: 170, data: { title: options.title ?? "Untitled folder" } };
+        const position = options.position ?? { x: bounds.x + bounds.width / 2 - 120, y: bounds.y + bounds.height / 2 - 120 };
+        const folder: BoardItem = { id, type: "folder", kind: "folder", ...position, width: 240, height: 240, data: { title: options.title ?? "Untitled folder" } };
         for (const item of members) {
           const pose = poses.get(item.id)!;
           if (item.stackId && items.some(other => other.stackId === item.stackId && !ids.includes(other.id))) delete item.stackId;
@@ -270,6 +270,19 @@ export function createBoardStore(initial: BoardDocument, options: number | Board
     },
     undo() { assertIdle(); editingId = null; historyGroup = undefined; const previous = past.pop(); if (!previous) return; future.push(document); document = previous; emit("undo", "Undo"); },
     redo() { assertIdle(); editingId = null; historyGroup = undefined; const next = future.pop(); if (!next) return; past.push(document); document = next; emit("redo", "Redo"); },
+    /**
+     * Adopt a document that changed elsewhere (another tab, an agent) without leaving the session: selection,
+     * open containers and editing survive where their items do, and the change is one undo step here.
+     */
+    receive(value: unknown) {
+      assertIdle();
+      let next: BoardDocument; updating = true;
+      try { const draft = structuredClone(value) as BoardDocument; if (Array.isArray(draft?.items)) normalizeStacks(draft.items); next = prepare(draft, document); } finally { updating = false; }
+      if (next.items.length === document.items.length && next.items.every((item, index) => item === document.items[index])) return;
+      past.push(document); if (past.length > historyLimit) past.shift();
+      future.length = 0; historyGroup = undefined;
+      document = next; emit("remote", "Remote change");
+    },
     load(value: unknown) {
       assertIdle();
       let next: BoardDocument; updating = true;

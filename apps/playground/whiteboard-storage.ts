@@ -46,7 +46,8 @@ export async function portable(document: BoardDocument): Promise<BoardDocument> 
   const inline = (blob: Blob) => new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(reader.error); reader.readAsDataURL(blob); });
   const items = await Promise.all(document.items.map(async item => {
     const src = srcOf(item);
-    return src && assetOf.has(src) ? withSrc(item, await inline(await (await fetch(src)).blob())) : item;
+    // Pictures kept in this browser, or on the shared board's server, travel inside the backup.
+    return src && (assetOf.has(src) || src.startsWith("/board/assets/")) ? withSrc(item, await inline(await (await fetch(src)).blob())) : item;
   }));
   return { version: 1, items };
 }

@@ -9,6 +9,15 @@
         "dev"
       ],
       "port": 3000
+    },
+    {
+      "name": "board-scratch",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "PORT=4187 ABOARD_DIR=\"$HOME/Aboard-scratch\" exec node scripts/serve-library.mjs"
+      ],
+      "port": 4187
     }
   ]
 }

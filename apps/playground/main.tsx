@@ -7,6 +7,7 @@ import "./style.css";
 import { TaskExample } from "./TaskExample.js";
 import { StandaloneExample } from "./Standalone.js";
 import { Whiteboard } from "./Whiteboard.js";
+import { boardOfPage } from "./whiteboard-shared.js";
 
 type CardData = { title: string; description: string; number: string };
 function IdeaCard({ item }: ItemComponentProps<CardData>) {
@@ -108,8 +109,14 @@ function Showcase() {
 }
 const showcase = () => /^#(library|containers|content|standalone)/.test(location.hash);
 function App() {
-  const [library, setLibrary] = useState(showcase);
+  const [library, setLibrary] = useState(showcase), [board, setBoard] = useState(boardOfPage);
   useEffect(() => { const sync = () => setLibrary(showcase()); window.addEventListener("hashchange", sync); return () => window.removeEventListener("hashchange", sync); }, []);
-  return library ? <Showcase /> : <Whiteboard />;
+  // Each board is its own whiteboard: switching boards (or going back) swaps it in place.
+  useEffect(() => {
+    const sync = () => setBoard(current => { const next = boardOfPage(); return next === current ? current : next; });
+    addEventListener("popstate", sync); addEventListener("aboard:board", sync);
+    return () => { removeEventListener("popstate", sync); removeEventListener("aboard:board", sync); };
+  }, []);
+  return library ? <Showcase /> : <Whiteboard key={board} board={board} />;
 }
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);

@@ -4,8 +4,11 @@ const interactive = (target: EventTarget | null) => target instanceof Element &&
 interface Drag {
   id: string; ids: string[]; pointer: number; client: Point; origins: Map<string, Pose>; raw: Point; moved: boolean;
   started: number; pullStarted: number | null; stack: string | null; folder: string | null; folderBounds: Bounds | null;
-  closingFolder: boolean; samples: { x: number; y: number; time: number }[]; exited: boolean; detached: boolean;
+  closingFolder: boolean; selectOnMove: boolean; samples: { x: number; y: number; time: number }[]; exited: boolean; detached: boolean;
 }
+/** What releasing the current drag would do; the application's chrome can show it. */
+export type DragIntent = "move" | "file" | "stack" | "detach" | "return" | "delete";
+export interface BoardGesture { count: number; intent: DragIntent; targetId?: string }
 export function createController(root: HTMLElement, world: HTMLElement, guides: HTMLElement, store: BoardStore, snap: boolean, policy: (item: BoardItem) => { resizable?: boolean; lockAspectRatio?: boolean; preview?: boolean; editable?: boolean } = () => ({}), panInertia = false) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)"), view = createPresentation(root, world, store, reduced);
   let drag: Drag | null = null, pending: PointerEvent | null = null, frame = 0, ownMutation = false;
@@ -43,12 +46,26 @@ export function createController(root: HTMLElement, world: HTMLElement, guides: 
     setCamera(recenterCamera(boundsOf(items.map(visualBounds)), root.clientWidth, root.clientHeight, zoom ?? view.camera.zoom), true);
   };
   let drop: { id: string; folder: boolean; since: number } | null = null;
+  let gesture: BoardGesture | null = null, deleteZone: HTMLElement | null = null, overDelete = false;
+  const gestureListeners = new Set<() => void>(), deletedListeners = new Set<(count: number) => void>();
+  const setGesture = (next: BoardGesture | null) => {
+    if (gesture === next || gesture && next && gesture.count === next.count && gesture.intent === next.intent && gesture.targetId === next.targetId) return;
+    gesture = next; gestureListeners.forEach(listener => listener());
+  };
+  const removeItems = (ids: readonly string[], mode: "release" | "delete") => {
+    cancel();
+    deletedListeners.forEach(listener => listener(ids.length));
+    if (mode === "delete") { store.remove(ids, mode); return; }
+    let completed = false;
+    const stop = view.releaseFolders(ids, () => { completed = true; stopRemoval = null; store.remove(ids, mode); });
+    if (!completed) stopRemoval = stop;
+  };
   const clearGuides = () => guides.replaceChildren();
   const clearDrop = () => {
     if (drop) { view.nodes.get(drop.id)?.removeAttribute("data-drop-target"); if (drop.folder) view.hoverFolder(drop.id, false); }
     drop = null; root.removeAttribute("data-drop-hint");
   };
-  const clearFeedback = () => { clearGuides(); clearDrop(); root.removeAttribute("data-pull"); };
+  const clearFeedback = () => { clearGuides(); clearDrop(); root.removeAttribute("data-pull"); overDelete = false; deleteZone?.removeAttribute("data-armed"); setGesture(null); };
   const worldPoint = (event: PointerEvent) => { const rect = root.getBoundingClientRect(); return { x: (event.clientX - rect.left - root.clientLeft - view.camera.x) / view.camera.zoom, y: (event.clientY - rect.top - root.clientTop - view.camera.y) / view.camera.zoom }; };
   const positions = (gesture: Drag): Record<string, Pose> => {
     const origin = gesture.origins.get(gesture.id)!;
@@ -90,7 +107,10 @@ export function createController(root: HTMLElement, world: HTMLElement, guides: 
   const flush = () => {
     frame = 0; if (!pending || !drag) return;
     const event = pending, dx = event.clientX - drag.client.x, dy = event.clientY - drag.client.y;
-    if (Math.hypot(dx, dy) > 3) drag.moved = true;
+    if (Math.hypot(dx, dy) > 3 && !drag.moved) {
+      drag.moved = true;
+      if (drag.selectOnMove) store.select(drag.id);
+    }
     if (drag.moved) {
       const now = performance.now();
       if (drag.pullStarted === null) drag.pullStarted = now;
@@ -113,6 +133,12 @@ export function createController(root: HTMLElement, world: HTMLElement, guides: 
         line.style[guide.axis === "x" ? "left" : "top"] = `${guide.value * view.camera.zoom + view.camera[guide.axis]}px`; guides.append(line);
       }
       trackDrop(event);
+      const zone = deleteZone?.getBoundingClientRect(), slop = 10;
+      overDelete = !!zone && zone.width > 0 && event.clientX >= zone.left - slop && event.clientX <= zone.right + slop && event.clientY >= zone.top - slop && event.clientY <= zone.bottom + slop;
+      if (overDelete) clearDrop();
+      deleteZone?.toggleAttribute("data-armed", overDelete);
+      const intent: DragIntent = overDelete ? "delete" : drop ? drop.folder ? "file" : "stack" : drag.stack || drag.folder ? drag.exited || drag.detached ? "detach" : "return" : "move";
+      setGesture({ count: drag.ids.length, intent, targetId: drop?.id });
     }
     pending = null;
   };
@@ -191,10 +217,13 @@ export function createController(root: HTMLElement, world: HTMLElement, guides: 
     const origins = new Map<string, Pose>();
     for (const key of ids) { const pose = view.read(key); if (pose) origins.set(key, pose); }
     if (!origins.has(id)) return;
-    event.preventDefault(); if (!state.selectedIds.includes(id)) store.select(id);
+    // A click opens folders and closed stacks, so they only become selected once a drag really starts; selecting on press would flash the selection toolbar.
+    const opensOnClick = isFolder(item) || !!item.stackId && item.stackId !== state.openStackId;
+    const selectOnMove = !state.selectedIds.includes(id) && opensOnClick;
+    event.preventDefault(); if (!state.selectedIds.includes(id) && !selectOnMove) store.select(id);
     const folderItems = item.folderId ? visibleItems().filter(other => other.folderId === item.folderId || other.id === item.folderId) : [];
     drag = { id, ids, pointer: event.pointerId, client: { x: event.clientX, y: event.clientY }, origins, raw: origins.get(id)!, moved: false, started: performance.now(), pullStarted: null,
-      stack: item.stackId === state.openStackId ? item.stackId ?? null : null, folder: item.folderId ?? null, folderBounds: boundsOf(folderItems), closingFolder: false, samples: [], exited: false, detached: false };
+      stack: item.stackId === state.openStackId ? item.stackId ?? null : null, folder: item.folderId ?? null, folderBounds: boundsOf(folderItems), closingFolder: false, selectOnMove, samples: [], exited: false, detached: false };
     root.dataset.gesture = "move"; capture(event.target instanceof Element ? event.target : target, event.pointerId);
   };
   const move = (event: PointerEvent) => {
@@ -252,7 +281,7 @@ export function createController(root: HTMLElement, world: HTMLElement, guides: 
     if (pan?.pointer === event.pointerId) { const previous = pan; pan = null; release(event.pointerId); if (performance.now() - previous.time < 100) coastFrom(previous.velocity); return; }
     if (drag?.pointer !== event.pointerId) return;
     pending = event; cancelAnimationFrame(frame); flush();
-    const previous = drag, target = drop;
+    const previous = drag, target = drop, deleting = overDelete;
     const snapped = snap && !event.altKey && !previous.stack && !previous.folder ? destination()?.point ?? previous.raw : previous.raw;
     const poses = positions(previous), origin = previous.origins.get(previous.id)!;
     drag = null; root.removeAttribute("data-gesture"); clearFeedback(); release(event.pointerId);
@@ -263,6 +292,7 @@ export function createController(root: HTMLElement, world: HTMLElement, guides: 
       else if (item.stackId && item.stackId !== state.openStackId) store.toggleStack(item.stackId);
       return;
     }
+    if (deleting) { previous.ids.forEach(id => view.restoreFolder(id)); removeItems(previous.ids, "delete"); return; }
     if (target?.folder) { mutate(() => view.file(previous.ids, target.id, poses)); return; }
     if (previous.folder && previous.exited) { mutate(() => store.detach(previous.ids, poses, true)); return; }
     if (previous.stack && !previous.detached || previous.folder && !previous.stack && !state.spaceFolderId) { view.restore(previous.ids, true); return; }
@@ -354,13 +384,14 @@ export function createController(root: HTMLElement, world: HTMLElement, guides: 
   window.addEventListener("keyup", event => { if (event.code === "Space") { space = false; setTool(tool); } }, opts);
   document.addEventListener("visibilitychange", visibility, opts); reduced.addEventListener("change", preference, opts);
   return { register: view.register, getCamera: view.getCamera, subscribeCamera: view.subscribeCamera, setCamera, zoomAt, fitView, recenter, setTool,
-    remove(ids: readonly string[], mode: "release" | "delete") {
-      cancel();
-      if (mode === "delete") { store.remove(ids, mode); return; }
-      let completed = false;
-      const stop = view.releaseFolders(ids, () => { completed = true; stopRemoval = null; store.remove(ids, mode); });
-      if (!completed) stopRemoval = stop;
-    },
+    remove: removeItems,
+    /** The current drag's intent, or null when nothing is being dragged. */
+    getGesture: () => gesture,
+    subscribeGesture(listener: () => void) { gestureListeners.add(listener); return () => { gestureListeners.delete(listener); }; },
+    /** Releasing a drag over this element deletes what is dragged; it gets `data-armed` while the pointer is over it. */
+    setDeleteZone(element: HTMLElement | null) { deleteZone = element; },
+    /** Called with the number of items whenever items are removed through the surface. */
+    onRemove(listener: (count: number) => void) { deletedListeners.add(listener); return () => { deletedListeners.delete(listener); }; },
     openItem(id: string) {
       const item = store.getSnapshot().document.items.find(item => item.id === id); if (!item) return;
       cancel();

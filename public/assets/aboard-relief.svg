@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="relief-title">
+  <title id="relief-title">Aboard</title>
+  <defs>
+    <linearGradient id="letter-surface" x1="65" y1="44" x2="180" y2="216" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#c6ced5"/><stop offset=".45" stop-color="#e0e5e9"/><stop offset="1" stop-color="#f5f7f9"/>
+    </linearGradient>
+    <linearGradient id="letter-edge" x1="65" y1="44" x2="180" y2="216" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffffff" stop-opacity=".95"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".3"/><stop offset="1" stop-color="#ffffff" stop-opacity=".85"/>
+    </linearGradient>
+    <filter id="letter-shadow" x="-15%" y="-15%" width="140%" height="145%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="1" dy="2" stdDeviation="2" flood-color="#727e8a" flood-opacity=".22"/>
+      <feDropShadow dx="-1" dy="-1" stdDeviation=".7" flood-color="#ffffff" flood-opacity=".85"/>
+    </filter>
+  </defs>
+  <path d="M112 44H200V166Q200 184 224 184V216H207Q179 216 165 200Q145 216 112 216C66 216 36 184 36 132C36 80 66 44 112 44Z M114 80C88 80 76 98 76 132C76 164 88 180 114 180C144 180 164 162 164 132V80Z" fill-rule="evenodd" fill="url(#letter-surface)" stroke="url(#letter-edge)" stroke-width="1.2" filter="url(#letter-shadow)"/>
+</svg>

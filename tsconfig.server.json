@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.playground.json",
+  "compilerOptions": { "types": ["node"], "lib": ["ES2022", "DOM"] },
+  "include": ["apps/server", "apps/playground/whiteboard-agent.ts"]
+}
